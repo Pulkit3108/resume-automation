@@ -48,6 +48,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--profile")
     run.add_argument("--dry-run", action="store_true", help="stop before selecting a file")
     run.add_argument("--headed", action="store_true", help="show the browser window")
+    run.add_argument(
+        "--scheduled", action="store_true", help="run only if a saved schedule occurrence is due"
+    )
 
     add_schedule_parser(commands)
     return parser
@@ -78,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                 runtime_paths,
                 dry_run=args.dry_run,
                 headed=args.headed,
+                scheduled=args.scheduled,
             )
             print(f"{result.outcome.value}: {result.message}")
             if result.artifact_dir:
@@ -92,7 +96,9 @@ def main(argv: list[str] | None = None) -> int:
                 profile_name,
                 python_executable=Path(sys.executable),
             )
-    except (ConfigurationError, SchedulerError, BrowserDependencyError) as error:
+    except (
+        ConfigurationError, SchedulerError, BrowserDependencyError, AlreadyRunningError
+    ) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2
 

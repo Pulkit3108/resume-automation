@@ -74,6 +74,7 @@ close browser context and release lock
 | `result.py` | Stable outcomes, exit codes, and atomic result persistence |
 | `notifications.py` | Optional best-effort sanitized notification delivery |
 | `scheduling/base.py` | Shared native scheduler contract and errors |
+| `scheduling/checkpoint.py` | Persistent per-profile missed-run coalescing under the run lock |
 | `scheduling/` platform modules | Windows, macOS, and Linux job generation and management |
 
 Portal-specific page behavior stays under `providers/`; platform scheduler behavior stays in the
@@ -148,7 +149,7 @@ An already-visible filename is not proof of a new upload. Verification timeout p
 
 Schedules contain independent rules. Each rule has one or more local `HH:MM` times and either all
 days or selected weekdays. Overlapping day/time occurrences are rejected. The total is bounded by
-the Windows maximum of 48 native triggers.
+47 calendar triggers, reserving the remaining Windows trigger for a current-user logon check.
 
 | Platform | Implementation | Persistence model |
 | --- | --- | --- |
@@ -165,8 +166,23 @@ no-console flag during background startup.
 
 Installed jobs survive terminal closure and reboot. The user session must be signed in so the
 keyring and dedicated browser profile are available. Screen lock and display sleep do not prevent a
-background run. A powered-off machine cannot execute work, and missed times are skipped rather
-than replayed after startup.
+background run. A powered-off machine cannot execute work. Windows enables `StartWhenAvailable`
+and a 30-second delayed current-user logon trigger; macOS enables `RunAtLoad`; Linux uses a
+persistent timer plus a 30-second activation check. These all invoke `run --scheduled`.
+
+`scheduling/checkpoint.py` coalesces missed local calendar occurrences into one attempt. A private
+per-profile `schedule-state.json` stores the normalized rules and an aware UTC watermark. First
+installation establishes a baseline; reinstalling identical rules preserves it, while installing
+changed rules establishes a new baseline. The due-slot search is bounded to two weeks regardless
+of the length of an outage and respects selected weekdays and local DST transitions.
+
+The workflow checks and atomically advances the watermark under the existing profile run lock,
+before opening a browser. Thus queued startup/calendar callbacks, repeated logins, and uncertain
+upload outcomes cannot replay the same due work. No new occurrence returns `NOT_DUE` without a
+browser, notification, or overwrite of the last upload result. Missing, mismatched, or corrupt
+checkpoint state fails closed. Dry runs never advance it. A failed attempt is not an automatic
+retry queue; later scheduled occurrences are independent. Explicit manual `run` and
+`schedule run-now` bypass this gate and do not advance the schedule checkpoint.
 
 ## Concurrency And Resource Lifecycle
 

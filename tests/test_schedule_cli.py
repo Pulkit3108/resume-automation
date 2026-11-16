@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 from resume_automation.cli import build_parser
 from resume_automation.paths import AppPaths
 from resume_automation.profile_store import create_profile, load_profile
+from resume_automation.result import Outcome, RunResult
 from resume_automation.schedule_cli import handle_schedule
 
 
@@ -211,10 +212,39 @@ class ScheduleCliTests(unittest.TestCase):
 
             self.assertEqual(0, result)
             self.assertIn("Schedule installed for profile: personal", output.getvalue())
+            self.assertTrue((profile_paths.data_dir / "schedule-state.json").is_file())
             self.assertIn(
                 "Next: resume-auto schedule show --profile personal",
                 output.getvalue(),
             )
+
+    def test_run_now_remains_an_explicit_run_without_a_schedule_checkpoint(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppPaths(root / "config", root / "data")
+            resume = root / "resume.pdf"
+            resume.write_bytes(b"%PDF-test")
+            config, profile_paths = create_profile(
+                paths, name="personal", username="person@example.test", resume_source=resume
+            )
+            with (
+                patch(
+                    "resume_automation.schedule_cli.execute",
+                    return_value=RunResult.create(Outcome.SUCCESS, "verified"),
+                ) as run,
+                patch("resume_automation.schedule_cli.scheduler_for_profile") as scheduler,
+                redirect_stdout(io.StringIO()),
+            ):
+                result = handle_schedule(
+                    build_parser().parse_args(["schedule", "run-now", "--profile", "personal"]),
+                    profile_paths.config_file,
+                    profile_paths,
+                    "personal",
+                    python_executable=Path("/opt/python"),
+                )
+            self.assertEqual(0, result)
+            run.assert_called_once_with(config, profile_paths)
+            scheduler.assert_not_called()
 
 
 if __name__ == "__main__":

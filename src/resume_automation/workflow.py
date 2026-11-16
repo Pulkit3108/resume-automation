@@ -20,6 +20,8 @@ from resume_automation.providers.base import (
 )
 from resume_automation.result import Outcome, RunResult
 from resume_automation.run_lock import AlreadyRunningError, RunLock
+from resume_automation.scheduling.base import SchedulerError
+from resume_automation.scheduling.checkpoint import claim_due_run
 
 LOGGER = logging.getLogger(__name__)
 BrowserFactory = Callable[..., Any]
@@ -32,6 +34,7 @@ def execute(
     *,
     dry_run: bool = False,
     headed: bool = False,
+    scheduled: bool = False,
     browser_factory: BrowserFactory = BrowserSession,
     provider_factory: ProviderFactory = create_provider,
 ) -> RunResult:
@@ -47,6 +50,23 @@ def execute(
 
     try:
         with RunLock(paths.run_lock):
+            if scheduled:
+                try:
+                    due = claim_due_run(
+                        config.schedule,
+                        paths.data_dir / "schedule-state.json",
+                        dry_run=dry_run,
+                    )
+                except SchedulerError as error:
+                    return _finish(
+                        RunResult.create(Outcome.CONFIG_ERROR, str(error)), config, paths
+                    )
+                if not due:
+                    result = RunResult.create(
+                        Outcome.NOT_DUE, "no unhandled schedule occurrence is due"
+                    )
+                    LOGGER.info("scheduled run skipped: %s", result.message)
+                    return result
             return _execute_locked(
                 config,
                 paths,

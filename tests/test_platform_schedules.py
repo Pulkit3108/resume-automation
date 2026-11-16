@@ -60,7 +60,10 @@ class PlatformScheduleTests(unittest.TestCase):
             payload = plistlib.loads(scheduler.plist_path.read_bytes())
             self.assertEqual("com.resumeautomation.personal", payload["Label"])
             self.assertEqual(6, len(payload["StartCalendarInterval"]))
-            self.assertEqual("personal", payload["ProgramArguments"][-1])
+            self.assertEqual(
+                ["--profile", "personal", "--scheduled"], payload["ProgramArguments"][-3:]
+            )
+            self.assertTrue(payload["RunAtLoad"])
 
     def test_linux_install_writes_enabled_user_units(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -77,9 +80,10 @@ class PlatformScheduleTests(unittest.TestCase):
 
             service = scheduler.service_path.read_text(encoding="utf-8")
             timer = scheduler.timer_path.read_text(encoding="utf-8")
-            self.assertIn("-m resume_automation run --profile personal", service)
+            self.assertIn("-m resume_automation run --profile personal --scheduled", service)
             self.assertIn("OnCalendar=Mon,Wed,Fri *-*-* 13:30:00", timer)
-            self.assertIn("Persistent=false", timer)
+            self.assertIn("Persistent=true", timer)
+            self.assertIn("OnActiveSec=30s", timer)
             run.assert_any_call("enable", "--now", "resume-automation-personal.timer")
 
 

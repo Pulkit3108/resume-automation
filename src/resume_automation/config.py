@@ -15,7 +15,8 @@ TOPIC_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 SUPPORTED_BROWSER_CHANNELS = {"chrome", "chromium", "msedge"}
 SUPPORTED_BROWSER_MODES = {"background", "headed", "headless"}
 SUPPORTED_PROVIDERS = ("naukri",)
-MAX_SCHEDULE_TRIGGERS = 48
+# Reserve one of Windows Task Scheduler's 48 triggers for the logon catch-up check.
+MAX_SCHEDULE_TRIGGERS = 47
 
 
 class ConfigurationError(ValueError):

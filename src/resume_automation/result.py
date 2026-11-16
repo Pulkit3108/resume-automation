@@ -9,6 +9,7 @@ from pathlib import Path
 
 class Outcome(StrEnum):
     SUCCESS = "SUCCESS"
+    NOT_DUE = "NOT_DUE"
     DRY_RUN_SUCCESS = "DRY_RUN_SUCCESS"
     CONFIG_ERROR = "CONFIG_ERROR"
     AUTH_REQUIRED = "AUTH_REQUIRED"
@@ -23,6 +24,7 @@ class Outcome(StrEnum):
 
 EXIT_CODES = {
     Outcome.SUCCESS: 0,
+    Outcome.NOT_DUE: 0,
     Outcome.DRY_RUN_SUCCESS: 0,
     Outcome.CONFIG_ERROR: 2,
     Outcome.AUTH_REQUIRED: 3,

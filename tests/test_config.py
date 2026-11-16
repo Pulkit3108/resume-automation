@@ -16,6 +16,15 @@ from resume_automation.config import (
 
 
 class ConfigTests(unittest.TestCase):
+    def test_windows_trigger_limit_reserves_one_logon_trigger(self) -> None:
+        times = tuple(f"{i // 2:02d}:{i % 2 * 30:02d}" for i in range(48))
+        config = AppConfig(
+            resume_path=Path("/tmp/resume.pdf"),
+            schedule=ScheduleConfig(rules=(ScheduleRule(times=times),)),
+        )
+        with self.assertRaisesRegex(ConfigurationError, "at most 47"):
+            config.validate(require_resume=False)
+
     def test_round_trip(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

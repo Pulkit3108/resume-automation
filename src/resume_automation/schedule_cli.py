@@ -12,7 +12,10 @@ from resume_automation.config import (
     write_config,
 )
 from resume_automation.paths import ProfilePaths
+from resume_automation.run_lock import RunLock
 from resume_automation.scheduling import scheduler_for_profile
+from resume_automation.scheduling.checkpoint import initialize_checkpoint
+from resume_automation.workflow import execute
 
 
 def add_schedule_parser(
@@ -44,12 +47,13 @@ def handle_schedule(
     *,
     python_executable: Path,
 ) -> int:
-    if args.schedule_command in {"run-now", "remove"}:
+    if args.schedule_command == "run-now":
+        result = execute(load_config(config_path), paths)
+        print(f"{result.outcome.value}: {result.message}")
+        return result.exit_code
+    if args.schedule_command == "remove":
         scheduler = scheduler_for_profile(profile_name)
-        if args.schedule_command == "run-now":
-            scheduler.run_now()
-            print(f"Scheduled run requested for profile: {profile_name}")
-        elif scheduler.is_installed():
+        if scheduler.is_installed():
             scheduler.remove()
             print(f"Schedule removed for profile: {profile_name}")
         else:
@@ -87,6 +91,8 @@ def handle_schedule(
     if not args.yes and not _prompt_yes_no("Continue", False):
         print("Schedule installation cancelled.")
         return 1
+    with RunLock(paths.run_lock):
+        initialize_checkpoint(config.schedule, paths.data_dir / "schedule-state.json")
     scheduler.install_schedule(
         config.schedule,
         python_executable=python_executable,

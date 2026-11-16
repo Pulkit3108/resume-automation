@@ -50,7 +50,7 @@ class LinuxScheduler:
                 f"WorkingDirectory={_quote(working_directory.resolve())}",
                 (
                     f"ExecStart={_quote(python_executable.resolve())} "
-                    f"-m resume_automation run --profile {profile_name}"
+                    f"-m resume_automation run --profile {profile_name} --scheduled"
                 ),
                 "",
             ]
@@ -63,7 +63,8 @@ class LinuxScheduler:
                 "",
                 "[Timer]",
                 *calendar_lines,
-                "Persistent=false",
+                "Persistent=true",
+                "OnActiveSec=30s",
                 "AccuracySec=1min",
                 f"Unit={self.base_name}.service",
                 "",

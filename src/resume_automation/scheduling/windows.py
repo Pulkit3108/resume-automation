@@ -65,6 +65,12 @@ def build_task_xml(
                     ET.SubElement(days, _tag(DAY_TAGS[day]))
                 ET.SubElement(weekly, _tag("WeeksInterval")).text = "1"
 
+    if profile_name is not None:
+        logon = ET.SubElement(triggers, _tag("LogonTrigger"))
+        ET.SubElement(logon, _tag("Enabled")).text = "true"
+        ET.SubElement(logon, _tag("UserId")).text = user_id
+        ET.SubElement(logon, _tag("Delay")).text = "PT30S"
+
     principals = ET.SubElement(task, _tag("Principals"))
     principal = ET.SubElement(principals, _tag("Principal"), {"id": "CurrentUser"})
     ET.SubElement(principal, _tag("UserId")).text = user_id
@@ -75,7 +81,7 @@ def build_task_xml(
     ET.SubElement(settings, _tag("MultipleInstancesPolicy")).text = "IgnoreNew"
     ET.SubElement(settings, _tag("DisallowStartIfOnBatteries")).text = "false"
     ET.SubElement(settings, _tag("StopIfGoingOnBatteries")).text = "false"
-    ET.SubElement(settings, _tag("StartWhenAvailable")).text = "false"
+    ET.SubElement(settings, _tag("StartWhenAvailable")).text = "true"
     ET.SubElement(settings, _tag("WakeToRun")).text = str(schedule.wake_computer).lower()
     ET.SubElement(settings, _tag("ExecutionTimeLimit")).text = "PT30M"
 
@@ -85,7 +91,7 @@ def build_task_xml(
     ET.SubElement(command, _tag("Command")).text = str(scheduled_python.resolve())
     arguments = "-m resume_automation"
     if profile_name is not None:
-        arguments += f' run --profile "{profile_name}"'
+        arguments += f' run --profile "{profile_name}" --scheduled'
     else:
         arguments += f' --config "{config_path.resolve()}" run'
     ET.SubElement(command, _tag("Arguments")).text = arguments

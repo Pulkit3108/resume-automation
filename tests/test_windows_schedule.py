@@ -62,7 +62,7 @@ class WindowsScheduleTests(unittest.TestCase):
         )
         self.assertEqual("true", root.findtext(".//task:WakeToRun", namespaces=NS))
         self.assertEqual(
-            "false",
+            "true",
             root.findtext(".//task:StartWhenAvailable", namespaces=NS),
         )
         self.assertEqual(
@@ -106,9 +106,17 @@ class WindowsScheduleTests(unittest.TestCase):
 
         arguments = root.findtext(".//task:Arguments", namespaces=NS)
         self.assertEqual(
-            '-m resume_automation run --profile "personal"',
+            '-m resume_automation run --profile "personal" --scheduled',
             arguments,
         )
+        logon = root.find(".//task:LogonTrigger", namespaces=NS)
+        self.assertIsNotNone(logon)
+        self.assertEqual(
+            ["Enabled", "UserId", "Delay"],
+            [child.tag.rsplit("}", 1)[-1] for child in logon],
+        )
+        self.assertEqual(r"workstation\person", logon.findtext("task:UserId", namespaces=NS))
+        self.assertEqual("PT30S", logon.findtext("task:Delay", namespaces=NS))
 
     def test_windows_schedule_uses_windowed_python(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

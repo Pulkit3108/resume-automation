@@ -17,6 +17,7 @@ browser process running all day.
 - independent everyday and selected-weekday schedule rules with multiple local times;
 - native persistent scheduling through Windows Task Scheduler, macOS `launchd`, or Linux
   `systemd --user`;
+- one catch-up attempt after login for missed schedules, without replaying an offline backlog;
 - compact status output, opt-in native diagnostics, rotating logs, and bounded failure artifacts;
 - background browser mode that keeps a regular rendered browser outside the visible desktop;
 - confirmed profile cleanup that leaves the repository and original source résumé untouched.

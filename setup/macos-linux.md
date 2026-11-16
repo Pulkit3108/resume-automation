@@ -54,7 +54,10 @@ Continue with the shared [profile and usage workflow](README.md).
 ```
 
 The signed-in GUI session owns the job. Scheduler stdout and stderr go to the profile log directory.
-A locked screen or inactive display is supported. Events missed while powered off are skipped.
+A locked screen or inactive display is supported. Missed events are covered by one catch-up
+attempt after login or timer activation, without replaying every missed time. Reinstall the
+schedule after upgrading to version 0.2.6. See the shared
+[catch-up policy](README.md#step-7-verify-the-installed-schedule) for failure and checkpoint rules.
 
 ## Linux Scheduling
 

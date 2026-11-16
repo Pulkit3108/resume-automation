@@ -48,9 +48,14 @@ The task is named `ResumeAutomation-<profile>` and runs as the current interacti
 privilege. It supports multiple daily or selected-weekday triggers, ignores overlapping instances,
 may wake the computer when enabled and supported, and stops after 30 minutes.
 
-The account must be signed in. Locking the screen or turning off the display is supported. A time
-missed while powered off is skipped; only the next future trigger runs. Compact status is available
-through `schedule show`; use `schedule show --verbose` only for native diagnostics.
+The account must be signed in. Locking the screen or turning off the display is supported.
+Missed times are covered by one catch-up attempt after login, not one upload per missed time.
+The current-user logon trigger waits 30 seconds; the scheduler may introduce further delays.
+Repeated startup/calendar triggers do not repeat an already handled occurrence. Reinstall the
+schedule after upgrading to version 0.2.6 to enable this behavior. See the shared
+[catch-up policy](README.md#step-7-verify-the-installed-schedule) for failure and checkpoint rules.
+Compact status is available through `schedule show`; use `schedule show --verbose` only for native
+diagnostics.
 
 The default `background` browser mode runs regular rendered Chrome outside the visible desktop and
 marks its window as a Windows tool window so it does not remain in the taskbar. The scheduled task

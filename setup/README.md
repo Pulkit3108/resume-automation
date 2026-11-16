@@ -86,7 +86,7 @@ resume-auto schedule add --profile personal --days MON,WED,FRI --times 13:30
 ```
 
 Rules may use any combination of `MON,TUE,WED,THU,FRI,SAT,SUN`. Overlapping occurrences are
-rejected. A profile supports up to 48 native triggers.
+rejected. A profile supports up to 47 calendar triggers, plus one Windows logon trigger.
 
 ## Step 7: Verify The Installed Schedule
 
@@ -99,7 +99,22 @@ status, and next run. Use `--verbose` only for native scheduler troubleshooting.
 
 Setup is complete. The installed job survives terminal closure and reboot. Remain signed into the
 same OS account before a scheduled time; a locked screen or inactive display is supported. Times
-missed while powered off are skipped instead of replayed.
+missed while powered off are coalesced into one catch-up attempt after your next login or timer
+activation. For example, with `09:00,13:00`, logging in at `10:00` catches up once, then runs
+normally at `13:00`. A week offline still produces only one catch-up attempt. Windows logon
+checks and Linux timer activation checks have a 30-second startup delay; native scheduling may
+introduce additional delay.
+
+Tracking begins when the schedule is first installed with version 0.2.6 or later; it does not
+invent a backlog from before installation. Reinstalling unchanged rules preserves progress.
+Installing changed rules starts a new baseline. A skipped duplicate reports `NOT_DUE` without
+opening the browser or replacing the last upload result.
+
+Catch-up records an **attempt**, not a guarantee of upload success. Login, network, browser,
+and portal checks still apply. Once an attempt starts, failures or unknown upload outcomes are
+not automatically replayed on the next login. Inspect the result and use an intentional manual
+run if necessary. A regular `--dry-run` does not consume scheduled work. Manual `run` and
+`schedule run-now` remain explicit uploads and are independent of schedule deduplication.
 
 ## Later: Update Profile Data
 
