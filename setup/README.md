@@ -61,7 +61,7 @@ a file. `--headed` keeps this first validation visible. Continue only after `DRY
 resume-auto run --profile personal --headed
 ```
 
-This changes the remote portal profile. Success requires new UI evidence. Never retry an unknown
+This changes the remote portal profile. Success requires fresh portal evidence. Never retry an unknown
 outcome without checking the portal and private diagnostics first.
 
 Continue only after `SUCCESS`.
@@ -161,6 +161,33 @@ resume-auto schedule install --profile personal
 
 `schedule run-now` performs a real upload and should be used only as an intentional write.
 
+## Check Upload History
+
+```text
+resume-auto history --profile personal --days 30
+```
+
+This read-only command uses local calendar dates and the profile's current log plus up to
+five rotations. The default is 30 days including today. Days without retained entries are
+omitted. A recorded day can contain only skips or dry runs. Earlier versions did not label
+failed dry runs, so those may appear under other errors.
+
+- **Verified** counts confirmed uploads. A matching file and profile response can verify a
+  same-day update even when the displayed filename and date stay the same.
+- **Unknown** includes `UPLOAD_UNVERIFIED` (exit 11) and earlier ambiguous verification
+  failures. Check the portal before deciding whether a manual update is needed.
+- **Rejected** counts explicit `UPLOAD_FAILED` results (exit 5).
+- **Other** includes login, network and readiness errors. `PROFILE_NOT_READY` (exit 12)
+  means the profile or upload control was unavailable after one pre-upload refresh.
+- **Dry** counts checks without an upload. **Skipped** counts scheduled checks with no due slot.
+
+On Windows, the default log path is
+`%LOCALAPPDATA%\ResumeAutomation\profiles\personal\logs\resume-auto.log`.
+Replace `personal` with the profile name. A custom `RESUME_AUTO_DATA_DIR` replaces the
+default data root. Scheduled checks log the latest due slot, actual check time with offset,
+and delay in seconds. `due_minute` means less than 60 seconds late. `past_due` means a
+later catch-up check. Timing alone cannot identify which native scheduler trigger fired.
+
 ## Diagnostics And Resource Behavior
 
 - Native scheduling and a per-profile operating-system file lock prevent overlap. The operating
@@ -171,7 +198,8 @@ resume-auto schedule install --profile personal
 - Successful traces are discarded; failure artifacts follow the configured retention period.
 - Logs rotate at 1 MB with five backups. Windows jobs have a 30-minute limit.
 - Stable outcomes include `SUCCESS`, `DRY_RUN_SUCCESS`, `CONFIG_ERROR`, `AUTH_REQUIRED`,
-  `ACCESS_DENIED`, `SITE_CHANGED`, `UPLOAD_FAILED`, `NETWORK_ERROR`, `ALREADY_RUNNING`,
+  `ACCESS_DENIED`, `SITE_CHANGED`, `PROFILE_NOT_READY`, `UPLOAD_FAILED`, `UPLOAD_UNVERIFIED`,
+  `NETWORK_ERROR`, `ALREADY_RUNNING`,
   `DEPENDENCY_ERROR`, and `INTERNAL_ERROR`.
 
 ## Remove A Profile Completely

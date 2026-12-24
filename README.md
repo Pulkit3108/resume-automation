@@ -18,6 +18,7 @@ browser process running all day.
 - native persistent scheduling through Windows Task Scheduler, macOS `launchd`, or Linux
   `systemd --user`;
 - one catch-up attempt after login for missed schedules, without replaying an offline backlog;
+- daily execution summaries with `resume-auto history --profile personal --days 30`;
 - compact status output, opt-in native diagnostics, rotating logs, and bounded failure artifacts;
 - background browser mode that keeps a regular rendered browser outside the visible desktop;
 - confirmed profile cleanup that leaves the repository and original source résumé untouched.
@@ -62,7 +63,8 @@ For upgrades or removal, see [install, update, and uninstall](setup/install-upda
   machine or account.
 - Passwords never belong in source, TOML, environment files, command arguments, logs, or
   notifications.
-- An upload is successful only after the profile UI supplies new post-upload evidence.
+- Upload verification uses fresh UI evidence or a confirmed profile update tied to the selected
+  upload. Check an uncertain result before taking any manual action.
 - An unknown upload outcome is never retried automatically.
 - Browser profiles, cookies, résumés, logs, screenshots, traces, and results remain outside Git.
 

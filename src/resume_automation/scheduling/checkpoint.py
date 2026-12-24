@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
 from resume_automation.config import DAY_NAMES, ScheduleConfig
 from resume_automation.scheduling.base import SchedulerError
+
+LOGGER = logging.getLogger(__name__)
 
 
 def initialize_checkpoint(
@@ -38,11 +41,21 @@ def claim_due_run(
     current = now or datetime.now().astimezone()
     due = _latest_due(schedule, current)
     if due is None or due <= datetime.fromisoformat(state["checked_through"]):
+        LOGGER.info("schedule check start=%s reason=no_unhandled_slot", current.isoformat())
         return False
     # Persist BEFORE opening the browser: even a crash or unverified upload must not
     # cause repeated automatic uploads for this same backlog.
     if not dry_run:
         _write(path, schedule, current)
+    delay = int((current - due).total_seconds())
+    LOGGER.info(
+        "schedule slot=%s start=%s delay_seconds=%d reason=%s dry_run=%s",
+        due.astimezone().isoformat(),
+        current.isoformat(),
+        delay,
+        "past_due" if delay >= 60 else "due_minute",
+        dry_run,
+    )
     return True
 
 

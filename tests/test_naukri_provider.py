@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, patch
 from resume_automation.providers.base import (
     AuthState,
     PortalAccessDenied,
+    ProfileNotReadyError,
+    UploadRejectedError,
     UploadVerificationError,
 )
 from resume_automation.providers.naukri import (
@@ -81,9 +83,7 @@ class NaukriProviderTests(unittest.TestCase):
         link = _locator()
         link.is_visible.return_value = True
         page.locator.return_value = form
-        page.get_by_role.side_effect = lambda role, **kwargs: (
-            button if role == "button" else link
-        )
+        page.get_by_role.side_effect = lambda role, **kwargs: button if role == "button" else link
         site = NaukriProvider(page, timeout_seconds=10)
 
         site.open_login()
@@ -207,7 +207,7 @@ class NaukriProviderTests(unittest.TestCase):
         page.get_by_text.side_effect = lambda value, **kwargs: (
             filename if value == "resume.pdf" else confirmation
         )
-        page.wait_for_function.side_effect = RuntimeError("no post-upload change")
+        page.wait_for_timeout.side_effect = TimeoutError()
         site = NaukriProvider(page, timeout_seconds=10)
 
         with (
@@ -225,7 +225,7 @@ class NaukriProviderTests(unittest.TestCase):
         filename.is_visible.return_value = True
         filename.inner_text.return_value = "resume.pdf"
         confirmation = _locator()
-        confirmation.inner_text.return_value = "Resume uploaded successfully"
+        confirmation.inner_text.side_effect = ["", "Resume uploaded successfully"]
         update = _locator(count=0)
         page.locator.side_effect = lambda selector: {
             RESUME_SELECTOR: resume,
@@ -241,7 +241,7 @@ class NaukriProviderTests(unittest.TestCase):
 
         self.assertEqual("Resume uploaded successfully", evidence)
         resume.set_input_files.assert_called_once_with("resume.pdf")
-        page.wait_for_function.assert_called_once()
+        page.wait_for_timeout.assert_not_called()
 
     def test_changed_update_text_proves_upload_without_sequential_waits(self) -> None:
         page = MagicMock()
@@ -266,7 +266,140 @@ class NaukriProviderTests(unittest.TestCase):
             evidence = site.upload_resume(Path("resume.pdf"))
 
         self.assertEqual("Updated just now", evidence)
-        page.wait_for_function.assert_called_once()
+        page.wait_for_timeout.assert_not_called()
+
+    def test_refresh_once_only_before_upload(self) -> None:
+        page = MagicMock()
+        control = _locator()
+        page.locator.return_value = control
+        control.wait_for.side_effect = [TimeoutError(), None]
+        site = NaukriProvider(page, timeout_seconds=1)
+        with patch.object(site, "wait_for_auth_state", return_value=AuthState.AUTHENTICATED):
+            site.inspect_resume_section()
+        page.goto.assert_called_once_with(PROFILE_URL, wait_until="domcontentloaded")
+        control.set_input_files.assert_not_called()
+
+    def test_missing_input_stops_after_one_refresh(self) -> None:
+        page = MagicMock()
+        control = _locator()
+        page.locator.return_value = control
+        control.wait_for.side_effect = TimeoutError()
+        site = NaukriProvider(page, timeout_seconds=1)
+        with (
+            patch.object(site, "wait_for_auth_state", return_value=AuthState.AUTHENTICATED),
+            self.assertRaises(ProfileNotReadyError),
+        ):
+            site.upload_resume(Path("resume.pdf"))
+        page.goto.assert_called_once()
+        control.set_input_files.assert_not_called()
+
+    def test_new_filename_alone_is_not_confirmation(self) -> None:
+        page = MagicMock()
+        control = _locator()
+        page.locator.return_value = control
+        control.inner_text.return_value = "Updated today"
+        filename = _locator()
+        filename.inner_text.side_effect = ["", "resume.pdf"]
+        page.get_by_text.side_effect = lambda value, **kwargs: (
+            filename if value == "resume.pdf" else _locator(count=0)
+        )
+        site = NaukriProvider(page, timeout_seconds=1)
+        with (
+            patch.object(site, "inspect_resume_section"),
+            patch("resume_automation.providers.naukri.time.monotonic", side_effect=[0, 2]),
+            self.assertRaises(UploadVerificationError),
+        ):
+            site.upload_resume(Path("resume.pdf"))
+        control.set_input_files.assert_called_once()
+
+    def test_pending_file_request_cannot_be_overridden_by_a_toast(self) -> None:
+        page = MagicMock()
+        control = _locator()
+        page.locator.return_value = control
+        confirmation = _locator()
+        confirmation.inner_text.side_effect = ["", "Resume uploaded successfully"]
+        page.get_by_text.return_value = confirmation
+        handlers = {}
+        page.on.side_effect = handlers.__setitem__
+        request = MagicMock(method="POST", url="https://filevalidation.naukri.com/file")
+        control.set_input_files.side_effect = lambda _: handlers["request"](request)
+        page.wait_for_timeout.side_effect = TimeoutError()
+        site = NaukriProvider(page, timeout_seconds=1)
+        with (
+            patch.object(site, "inspect_resume_section"),
+            self.assertRaises(UploadVerificationError),
+        ):
+            site.upload_resume(Path("resume.pdf"))
+        control.set_input_files.assert_called_once()
+
+    def test_interrupted_selection_never_retries(self) -> None:
+        page = MagicMock()
+        control = _locator()
+        page.locator.return_value = control
+        control.set_input_files.side_effect = TimeoutError()
+        site = NaukriProvider(page, timeout_seconds=1)
+        with (
+            patch.object(site, "inspect_resume_section"),
+            self.assertRaises(UploadVerificationError),
+        ):
+            site.upload_resume(Path("resume.pdf"))
+        control.set_input_files.assert_called_once()
+        page.goto.assert_not_called()
+        self.assertEqual(page.remove_listener.call_count, 2)
+
+    def test_same_day_responses_must_match_the_current_upload(self) -> None:
+        for key, status, host, expected in [
+            ("a", True, "www.naukri.com", None),
+            ("a", False, "www.naukri.com", UploadRejectedError),
+            ("a", "true", "www.naukri.com", UploadVerificationError),
+            ("b", True, "www.naukri.com", UploadVerificationError),
+            ("a", True, "other.example", UploadVerificationError),
+            ("a", None, "www.naukri.com", UploadVerificationError),
+        ]:
+            with self.subTest(key=key, status=status, host=host):
+                page = MagicMock()
+                control = _locator()
+                page.locator.return_value = control
+                control.inner_text.return_value = "Updated today"
+                text = _locator()
+                text.inner_text.return_value = "Resume uploaded successfully"
+                page.get_by_text.return_value = text
+                page.wait_for_timeout.side_effect = TimeoutError()
+                handlers = {}
+                page.on.side_effect = handlers.__setitem__
+                upload = MagicMock(method="POST", url="https://filevalidation.naukri.com/file")
+                update = MagicMock(
+                    method="POST",
+                    url=f"https://{host}/cloudgateway-mynaukri/resman-aggregator-services/"
+                    "v0/users/self/profiles/example/advResume",
+                    post_data_json={"textCV": {"fileKey": key}},
+                )
+                for request, body in [
+                    (upload, {"a": {"url": "fixture"}}),
+                    (update, {"status": status}),
+                ]:
+                    response = request.response.return_value
+                    response.status = 200
+                    response.ok = True
+                    response.json.return_value = body
+
+                def submit(_path, events=handlers, requests=(upload, update)):
+                    for request in requests:
+                        events["request"](request)
+                        events["requestfinished"](request)
+
+                control.set_input_files.side_effect = submit
+                site = NaukriProvider(page, timeout_seconds=1)
+                with patch.object(site, "inspect_resume_section"):
+                    if expected:
+                        with self.assertRaises(expected):
+                            site.upload_resume(Path("resume.pdf"))
+                    else:
+                        result = site.upload_resume(Path("resume.pdf"))
+                        self.assertIn("matched", result)
+                control.set_input_files.assert_called_once()
+                self.assertEqual(page.remove_listener.call_count, 2)
+                page.goto.assert_not_called()
 
 
 def _locator(*, count: int = 1) -> MagicMock:

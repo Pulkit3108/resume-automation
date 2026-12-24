@@ -10,7 +10,11 @@ from unittest.mock import MagicMock, patch
 
 from resume_automation.config import AppConfig, ScheduleConfig, ScheduleRule
 from resume_automation.paths import AppPaths
-from resume_automation.providers.base import UploadVerificationError
+from resume_automation.providers.base import (
+    ProfileNotReadyError,
+    UploadRejectedError,
+    UploadVerificationError,
+)
 from resume_automation.result import Outcome
 from resume_automation.run_lock import RunLock
 from resume_automation.scheduling.base import SchedulerError
@@ -37,6 +41,15 @@ class ScheduleCatchupTests(unittest.TestCase):
 
     def claim(self, value: str, **options: object) -> bool:
         return claim_due_run(self.schedule, self.state, now=local(value), **options)
+
+    def test_claim_logs_local_slot_start_and_reason(self) -> None:
+        with self.assertLogs("resume_automation.scheduling.checkpoint", level="INFO") as logs:
+            self.assertTrue(self.claim("2026-11-16T10:00"))
+            self.assertFalse(self.claim("2026-11-16T10:01"))
+        self.assertIn("slot=2026-11-16T", logs.output[0])
+        self.assertIn("start=2026-11-16T10:00", logs.output[0])
+        self.assertIn("reason=past_due", logs.output[0])
+        self.assertIn("reason=no_unhandled_slot", logs.output[1])
 
     def test_missed_morning_runs_once_and_afternoon_stays_scheduled(self) -> None:
         self.assertTrue(self.claim("2026-11-16T10:00"))
@@ -144,10 +157,29 @@ class ScheduleCatchupTests(unittest.TestCase):
         provider = MagicMock()
         provider.upload_resume.side_effect = UploadVerificationError("unknown")
         result, _, _ = self._execute("2026-11-16T10:00", provider=provider)
-        self.assertEqual(Outcome.UPLOAD_FAILED, result.outcome)
+        self.assertEqual(Outcome.UPLOAD_UNVERIFIED, result.outcome)
         result, browser, _ = self._execute("2026-11-16T10:01")
         self.assertEqual(Outcome.NOT_DUE, result.outcome)
         browser.assert_not_called()
+
+    def test_rejected_upload_has_distinct_result_and_no_replay(self):
+        provider = MagicMock()
+        provider.upload_resume.side_effect = UploadRejectedError("rejected")
+        result, _, _ = self._execute("2026-11-16T09:00", provider=provider)
+        self.assertEqual(Outcome.UPLOAD_FAILED, result.outcome)
+        self.assertEqual(5, result.exit_code)
+        result, browser, _ = self._execute("2026-11-16T09:01")
+        self.assertEqual(Outcome.NOT_DUE, result.outcome)
+        browser.assert_not_called()
+        provider.upload_resume.assert_called_once()
+
+    def test_profile_not_ready_stops_before_upload(self):
+        provider = MagicMock()
+        provider.inspect_resume_section.side_effect = ProfileNotReadyError()
+        result, _, _ = self._execute("2026-11-16T09:00", provider=provider)
+        self.assertEqual(Outcome.PROFILE_NOT_READY, result.outcome)
+        self.assertEqual(12, result.exit_code)
+        provider.upload_resume.assert_not_called()
 
     def test_active_run_cannot_consume_checkpoint(self) -> None:
         before = self.state.read_bytes()

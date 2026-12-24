@@ -26,6 +26,14 @@ class PortalAccessDenied(RuntimeError):
     pass
 
 
+class UploadRejectedError(RuntimeError):
+    pass
+
+
+class ProfileNotReadyError(RuntimeError):
+    pass
+
+
 class UploadVerificationError(RuntimeError):
     pass
 

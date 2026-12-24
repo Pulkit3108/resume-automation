@@ -17,7 +17,7 @@ architecture and durable design decisions.
 - Keep credentials exclusively in the OS keyring.
 - Reuse private browser session data without keeping a browser process alive.
 - Stop before upload during a dry run.
-- Report success only after new post-upload UI evidence appears.
+- Require fresh portal evidence tied to the current upload.
 - Never retry an upload whose outcome is unknown.
 - Use native, least-privileged, persistent schedulers.
 - Prevent overlapping work at both scheduler and application layers.
@@ -71,6 +71,7 @@ close browser context and release lock
 | `providers/naukri.py` | Naukri URLs, selectors, authentication classification, and upload evidence |
 | `workflow.py` | Locked dry-run/upload state machine and stable results |
 | `run_lock.py` | Per-profile operating-system file lock |
+| `history.py` | Read-only daily counts from retained profile logs |
 | `result.py` | Stable outcomes, exit codes, and atomic result persistence |
 | `notifications.py` | Optional best-effort sanitized notification delivery |
 | `scheduling/base.py` | Shared native scheduler contract and errors |
@@ -135,15 +136,21 @@ application, or test fixtures.
 
 ## Upload Correctness
 
-The dry-run path cannot invoke file selection. A real upload selects exactly the configured managed
-file and waits once for any of these new post-upload signals:
+A dry run stops before file selection. During profile inspection the provider can reopen the
+profile once if the page or file control is unavailable. Login, challenge and access-denial
+states stop the attempt. After selection there is no automatic refresh or second submission.
 
-- a success message;
-- a filename that was not visible before selection;
-- changed résumé update evidence.
+The Naukri provider observes the browser's own POST requests during a single selection.
+A successful file validation returns a key with a file URL. The subsequent profile update
+must send that key in `textCV.fileKey` and return a successful HTTP response with boolean
+`status: true`. This works for an unchanged filename and upload date. Keys, request bodies
+and response bodies stay out of application logs. Browser traces are sensitive private data.
 
-An already-visible filename is not proof of a new upload. Verification timeout produces
-`UPLOAD_FAILED`, retains diagnostics, and explicitly forbids automatic retry.
+When the known endpoints are absent, a fresh success message or changed résumé update
+text can supply UI evidence. A local filename alone cannot establish success. Once a known
+request starts, wait for the correlated profile result. A rejected request
+produces `UPLOAD_FAILED`. An ambiguous response, interruption or timeout after selection
+produces `UPLOAD_UNVERIFIED`. Both retain diagnostics and neither triggers a retry.
 
 ## Scheduling Architecture
 
@@ -213,7 +220,9 @@ Stable outcomes are:
 - `AUTH_REQUIRED`
 - `ACCESS_DENIED`
 - `SITE_CHANGED`
+- `PROFILE_NOT_READY`
 - `UPLOAD_FAILED`
+- `UPLOAD_UNVERIFIED`
 - `NETWORK_ERROR`
 - `ALREADY_RUNNING`
 - `DEPENDENCY_ERROR`
@@ -246,6 +255,7 @@ contents, or full page bodies.
     profile_cli.py
     profile_store.py
     schedule_cli.py
+    history.py
     result.py
     run_lock.py
     workflow.py

@@ -1,17 +1,23 @@
 from __future__ import annotations
 
+import logging
 import re
+import time
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from resume_automation.providers.base import (
     AuthenticationRequired,
     AuthState,
     PortalAccessDenied,
-    SiteContractError,
+    ProfileNotReadyError,
+    UploadRejectedError,
     UploadVerificationError,
 )
+
+LOGGER = logging.getLogger(__name__)
 
 LOGIN_URL = "https://www.naukri.com/nlogin/login"
 PROFILE_URL = "https://www.naukri.com/mnjuser/profile"
@@ -35,23 +41,89 @@ RESUME_SELECTOR = (
 )
 AUTHENTICATED_SELECTOR = (
     'button[aria-label="Open profile menu"], a[href="/mnjuser/profile"], '
-    ".view-profile-wrapper, input#attachCV, input[type=\"file\"][name*=\"resume\" i]"
+    '.view-profile-wrapper, input#attachCV, input[type="file"][name*="resume" i]'
 )
-UPDATE_EVIDENCE_SELECTOR = (
-    '.updateOn, [class*="updateOn"], [class*="resume"] [class*="date"]'
-)
+UPDATE_EVIDENCE_SELECTOR = '.updateOn, [class*="updateOn"], [class*="resume"] [class*="date"]'
 ACCESS_DENIED_PATTERN = re.compile(
     r"access denied|(?:do not|don't) have permission to access|errors\.edgesuite\.net",
     re.IGNORECASE,
 )
 
 
+class _UploadEvidence:
+    """Observe only requests started during this selection. Never replay portal requests."""
+
+    def __init__(self) -> None:
+        self.requests: dict[Any, str] = {}
+        self.finished: list[Any] = []
+        self.keys: set[str] = set()
+
+    def started(self, request: Any) -> None:
+        if request.method != "POST":
+            return
+        url = urlsplit(request.url)
+        if url.scheme != "https":
+            return
+        if url.netloc == "filevalidation.naukri.com" and url.path == "/file":
+            self.requests[request] = "file"
+        elif url.netloc == "www.naukri.com" and re.fullmatch(
+            r"/cloudgateway-mynaukri/resman-aggregator-services/v0/users/self/"
+            r"profiles/[^/]+/advResume",
+            url.path,
+        ):
+            self.requests[request] = "profile"
+
+    def completed(self, request: Any) -> None:
+        if request in self.requests:
+            self.finished.append(request)
+
+    def confirmed(self) -> bool:
+        # Read bodies outside Playwright event callbacks, after the response has finished.
+        while self.finished:
+            request = self.finished.pop(0)
+            response = request.response()
+            if self.requests[request] == "profile":
+                payload = request.post_data_json
+                cv = payload.get("textCV") if isinstance(payload, dict) else None
+                key = cv.get("fileKey") if isinstance(cv, dict) else None
+                if not isinstance(key, str) or key not in self.keys:
+                    continue
+            if response is None or response.status == 408:
+                continue
+            if 400 <= response.status < 500:
+                raise UploadRejectedError("portal rejected the upload request")
+            if not response.ok:
+                continue
+            try:
+                data = response.json()
+            except ValueError:
+                continue
+            if not isinstance(data, dict):
+                continue
+            if data.get("status") is False:
+                raise UploadRejectedError("portal rejected the upload")
+            if self.requests[request] == "file":
+                self.keys.update(
+                    key
+                    for key, value in data.items()
+                    if key
+                    and isinstance(value, dict)
+                    and isinstance(value.get("url"), str)
+                    and value["url"]
+                )
+            elif data.get("status") is True:
+                return True
+        return False
+
+
 class NaukriProvider:
     def __init__(self, page: Any, *, timeout_seconds: int) -> None:
         self.page = page
         self.timeout_ms = timeout_seconds * 1000
+        self._ready = False
 
     def open_profile(self) -> None:
+        self._ready = False
         self.page.goto(PROFILE_URL, wait_until="domcontentloaded")
 
     def open_login(self) -> None:
@@ -129,9 +201,7 @@ class NaukriProvider:
         state = self.auth_state()
         if state != AuthState.UNKNOWN:
             return state
-        state_marker = self.page.locator(
-            f"{USERNAME_SELECTOR}, {AUTHENTICATED_SELECTOR}"
-        ).first
+        state_marker = self.page.locator(f"{USERNAME_SELECTOR}, {AUTHENTICATED_SELECTOR}").first
         with suppress(Exception):
             state_marker.wait_for(state="attached", timeout=self.timeout_ms)
         return self.auth_state()
@@ -151,20 +221,33 @@ class NaukriProvider:
         return AuthState.UNKNOWN
 
     def inspect_resume_section(self) -> str:
-        state = self.wait_for_auth_state()
-        if state == AuthState.ACCESS_DENIED:
-            raise PortalAccessDenied("Naukri denied access to the automated browser session")
-        if state == AuthState.LOGIN_REQUIRED:
-            raise AuthenticationRequired("Naukri login is required")
-        if state == AuthState.UNKNOWN:
-            raise SiteContractError("could not confirm the Naukri profile page")
+        self._ready = False
+        for attempt in range(2):
+            state = self.wait_for_auth_state()
+            if state == AuthState.ACCESS_DENIED:
+                raise PortalAccessDenied("Naukri denied access to the automated browser session")
+            if state in (
+                AuthState.LOGIN_REQUIRED,
+                AuthState.CHALLENGE_REQUIRED,
+                AuthState.INVALID_CREDENTIALS,
+            ):
+                raise AuthenticationRequired("Naukri login is required")
+            if state == AuthState.AUTHENTICATED:
+                try:
+                    self._resume_input().first.wait_for(state="attached", timeout=self.timeout_ms)
+                    break
+                except Exception as error:
+                    if type(error).__name__ != "TimeoutError":
+                        raise
+                    if attempt:
+                        raise ProfileNotReadyError("resume control unavailable") from error
+            if attempt:
+                raise ProfileNotReadyError("could not confirm the Naukri profile page")
+            # Only revisit the profile before any file has been selected.
+            LOGGER.info("profile not ready; reopening once before file selection")
+            self.open_profile()
 
-        resume_input = self._resume_input()
-        try:
-            resume_input.first.wait_for(state="attached", timeout=self.timeout_ms)
-        except Exception as error:
-            raise SiteContractError("resume upload control was not found") from error
-
+        self._ready = True
         evidence = self.page.locator(UPDATE_EVIDENCE_SELECTOR).first
         text = self._visible_text(evidence)
         if text:
@@ -172,53 +255,48 @@ class NaukriProvider:
         return "resume upload control is available"
 
     def upload_resume(self, resume_path: Path) -> str:
-        self.inspect_resume_section()
+        if not self._ready:
+            self.inspect_resume_section()
+        self._ready = False
         resume_input = self._resume_input().first
-        filename = resume_path.name
-        filename_evidence = self.page.get_by_text(filename, exact=False).first
-        filename_before = self._visible_text(filename_evidence)
         update_evidence = self.page.locator(UPDATE_EVIDENCE_SELECTOR).first
         update_before = self._visible_text(update_evidence)
-
-        resume_input.set_input_files(str(resume_path))
 
         confirmation = self.page.get_by_text(
             re.compile(r"resume (uploaded|updated) successfully", re.IGNORECASE)
         ).first
+        confirmation_before = self._visible_text(confirmation)
+        evidence = _UploadEvidence()
+        self.page.on("request", evidence.started)
+        self.page.on("requestfinished", evidence.completed)
         try:
-            self.page.wait_for_function(
-                """([filename, filenameBefore, updateSelector, updateBefore]) => {
-                    const bodyText = document.body?.innerText || '';
-                    if (/resume (uploaded|updated) successfully/i.test(bodyText)) return true;
-                    if (!filenameBefore && bodyText.includes(filename)) return true;
-                    return [...document.querySelectorAll(updateSelector)].some((element) => {
-                        const style = getComputedStyle(element);
-                        const rect = element.getBoundingClientRect();
-                        const text = (element.innerText || '').trim();
-                        return style.visibility !== 'hidden' && style.display !== 'none' &&
-                            rect.width > 0 && rect.height > 0 && text && text !== updateBefore;
-                    });
-                }""",
-                arg=[filename, filename_before, UPDATE_EVIDENCE_SELECTOR, update_before],
-                timeout=self.timeout_ms,
-            )
+            resume_input.set_input_files(str(resume_path))
+            deadline = time.monotonic() + self.timeout_ms / 1000
+            while True:
+                if evidence.confirmed():
+                    LOGGER.info("upload confirmation source=matched_portal_responses")
+                    return "matched file and profile responses"
+                if not evidence.requests:
+                    # UI reads can dispatch request events. Recheck before accepting the UI.
+                    message = self._visible_text(confirmation)
+                    updated = self._visible_text(update_evidence)
+                    if not evidence.requests:
+                        if message and message != confirmation_before:
+                            return message
+                        if updated and updated != update_before:
+                            return updated
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                self.page.wait_for_timeout(min(200, remaining * 1000))
+        except UploadRejectedError:
+            raise
         except Exception as error:
-            raise UploadVerificationError(
-                "upload was attempted but success could not be verified"
-            ) from error
-
-        confirmation_text = self._visible_text(confirmation)
-        if confirmation_text:
-            return confirmation_text
-        if not filename_before:
-            filename_after = self._visible_text(filename_evidence)
-            if filename_after:
-                return filename_after
-        update_after = self._visible_text(update_evidence)
-        if update_after and update_after != update_before:
-            return update_after
-
-        raise UploadVerificationError("upload success evidence was empty")
+            raise UploadVerificationError("upload verification interrupted") from error
+        finally:
+            self.page.remove_listener("request", evidence.started)
+            self.page.remove_listener("requestfinished", evidence.completed)
+        raise UploadVerificationError("no fresh upload confirmation")
 
     def _resume_input(self) -> Any:
         return self.page.locator(RESUME_SELECTOR)

@@ -13,6 +13,7 @@ from resume_automation import __version__
 from resume_automation.browser_session import BrowserDependencyError, BrowserSession
 from resume_automation.config import AppConfig, ConfigurationError, load_config
 from resume_automation.credentials import CredentialStore
+from resume_automation.history import print_history
 from resume_automation.paths import AppPaths, ProfilePaths, get_app_paths
 from resume_automation.profile_cli import add_management_parsers, handle_management_command
 from resume_automation.profile_store import resolve_profile_name
@@ -52,6 +53,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--scheduled", action="store_true", help="run only if a saved schedule occurrence is due"
     )
 
+    history = commands.add_parser("history", help="summarize daily results from profile logs")
+    history.add_argument("--profile")
+    history.add_argument("--days", type=int, default=30, help="local calendar days, default 30")
+
     add_schedule_parser(commands)
     return parser
 
@@ -67,6 +72,14 @@ def main(argv: list[str] | None = None) -> int:
 
         profile_name = resolve_profile_name(app_paths, getattr(args, "profile", None))
         runtime_paths = app_paths.profile(profile_name)
+        if args.command == "history":
+            if not 1 <= args.days <= 3650:
+                raise ConfigurationError("--days must be between 1 and 3650")
+            try:
+                print_history(runtime_paths.logs, days=args.days)
+            except OSError as error:
+                raise ConfigurationError("cannot read profile history") from error
+            return 0
         config_path = runtime_paths.config_file
         _configure_logging(runtime_paths, verbose=args.verbose)
 

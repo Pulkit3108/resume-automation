@@ -15,7 +15,9 @@ from resume_automation.providers import create_provider
 from resume_automation.providers.base import (
     AuthenticationRequired,
     PortalAccessDenied,
+    ProfileNotReadyError,
     SiteContractError,
+    UploadRejectedError,
     UploadVerificationError,
 )
 from resume_automation.result import Outcome, RunResult
@@ -38,12 +40,20 @@ def execute(
     browser_factory: BrowserFactory = BrowserSession,
     provider_factory: ProviderFactory = create_provider,
 ) -> RunResult:
+    def finish(result: RunResult) -> RunResult:
+        result.write(paths.last_result)
+        log = LOGGER.info if result.exit_code == 0 else LOGGER.warning
+        log(
+            "automation run completed outcome=%s dry_run=%s scheduled=%s message=%s",
+            result.outcome, dry_run, scheduled, result.message,
+        )
+        send_notification(config.notification, result)
+        return result
+
     try:
         config.validate(require_resume=True)
     except ConfigurationError as error:
-        return _finish(
-            RunResult.create(Outcome.CONFIG_ERROR, str(error)), config, paths
-        )
+        return finish(RunResult.create(Outcome.CONFIG_ERROR, str(error)))
 
     paths.ensure_runtime_dirs()
     _remove_expired_artifacts(paths.artifacts, config.artifact_retention_days)
@@ -58,16 +68,14 @@ def execute(
                         dry_run=dry_run,
                     )
                 except SchedulerError as error:
-                    return _finish(
-                        RunResult.create(Outcome.CONFIG_ERROR, str(error)), config, paths
-                    )
+                    return finish(RunResult.create(Outcome.CONFIG_ERROR, str(error)))
                 if not due:
                     result = RunResult.create(
                         Outcome.NOT_DUE, "no unhandled schedule occurrence is due"
                     )
                     LOGGER.info("scheduled run skipped: %s", result.message)
                     return result
-            return _execute_locked(
+            result = _execute_locked(
                 config,
                 paths,
                 dry_run=dry_run,
@@ -75,12 +83,9 @@ def execute(
                 browser_factory=browser_factory,
                 provider_factory=provider_factory,
             )
+            return finish(result)
     except AlreadyRunningError:
-        return _finish(
-            RunResult.create(Outcome.ALREADY_RUNNING, "another automation run is active"),
-            config,
-            paths,
-        )
+        return finish(RunResult.create(Outcome.ALREADY_RUNNING, "another automation run is active"))
 
 
 def _execute_locked(
@@ -110,24 +115,13 @@ def _execute_locked(
                 provider.open_profile()
                 provider.inspect_resume_section()
                 if dry_run:
-                    return _finish(
-                        RunResult.create(
-                            Outcome.DRY_RUN_SUCCESS,
-                            "dry run succeeded; resume upload control is available",
-                        ),
-                        config,
-                        paths,
+                    return RunResult.create(
+                        Outcome.DRY_RUN_SUCCESS,
+                        "dry run succeeded; resume upload control is available",
                     )
 
                 provider.upload_resume(config.resume_path.expanduser())
-                return _finish(
-                    RunResult.create(
-                        Outcome.SUCCESS,
-                        "resume upload was verified by the portal profile UI",
-                    ),
-                    config,
-                    paths,
-                )
+                return RunResult.create(Outcome.SUCCESS, "resume upload confirmed by the portal")
             except Exception:
                 artifact_dir = _new_artifact_dir(paths.artifacts)
                 session.capture_failure(artifact_dir)
@@ -153,9 +147,19 @@ def _execute_locked(
             "the portal profile page no longer matches the expected contract",
             artifact_dir,
         )
+    except ProfileNotReadyError:
+        result = RunResult.create(
+            Outcome.PROFILE_NOT_READY,
+            "profile or resume control unavailable after one refresh; no file selected",
+            artifact_dir,
+        )
+    except UploadRejectedError:
+        result = RunResult.create(
+            Outcome.UPLOAD_FAILED, "portal rejected the upload; inspect diagnostics", artifact_dir
+        )
     except UploadVerificationError:
         result = RunResult.create(
-            Outcome.UPLOAD_FAILED,
+            Outcome.UPLOAD_UNVERIFIED,
             "the upload result could not be verified; do not retry automatically",
             artifact_dir,
         )
@@ -172,18 +176,6 @@ def _execute_locked(
             artifact_dir,
         )
 
-    return _finish(result, config, paths)
-
-
-def _finish(
-    result: RunResult,
-    config: AppConfig,
-    paths: AppPaths | ProfilePaths,
-) -> RunResult:
-    result.write(paths.last_result)
-    log = LOGGER.info if result.exit_code == 0 else LOGGER.warning
-    log("automation run completed outcome=%s message=%s", result.outcome, result.message)
-    send_notification(config.notification, result)
     return result
 
 

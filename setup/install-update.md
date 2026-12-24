@@ -42,6 +42,10 @@ after upgrading to enable its startup triggers and checkpoint. Existing unchange
 their checkpoint on later reinstalls. The first 0.2.6 installation begins tracking at that time;
 it does not replay runs missed before the feature was installed.
 
+Version 0.2.7 adds same-day upload verification and read-only [history](README.md#check-upload-history).
+Existing logs and schedule checkpoints are compatible. Verify the first scheduled outcome before
+considering a manual upload.
+
 ## Inspect Installation
 
 ```text
