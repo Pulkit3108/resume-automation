@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -53,13 +54,13 @@ class RunLockTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             lock_path = Path(directory) / "run.lock"
 
-            with RunLock(lock_path):
-                first_owner = json.loads(lock_path.read_text(encoding="utf-8"))
-
-            with RunLock(lock_path):
-                second_owner = json.loads(lock_path.read_text(encoding="utf-8"))
-
-            self.assertEqual(first_owner["pid"], second_owner["pid"])
+            for attempt in range(2):
+                with self.subTest(attempt=attempt):
+                    with RunLock(lock_path):
+                        self.assertTrue(lock_path.is_file())
+                    # Windows denies reads through another handle until the lock is released.
+                    owner = json.loads(lock_path.read_text(encoding="utf-8"))
+                    self.assertEqual(owner["pid"], os.getpid())
 
     def test_lock_is_released_when_work_raises(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
