@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-28
+
+### More reliable update checks
+
+- Check PyPI first and try GitHub once if the first lookup fails.
+- Allow a 10-second socket timeout per source. Show useful network and release errors
+  without printing raw responses or local connection details.
+- Keep GitHub wheel selection and checksum validation separate from version checks.
+  Scheduled uploads, profile settings and credentials are unchanged.
+
+### Upgrade to 0.4.4
+
+For PyPI installations run `pipx upgrade resume-automation`. For a pinned GitHub wheel:
+
+```text
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.4/resume_automation-0.4.4-py3-none-any.whl"
+```
+
+[Verify the installation and refresh existing schedules](https://github.com/Pulkit3108/resume-automation/blob/v0.4.4/setup/install-update.md#verify-and-refresh-scheduled-profiles).
+
 ## [0.4.3] - 2026-12-28
 
 ### Documentation and discovery

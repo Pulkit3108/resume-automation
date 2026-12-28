@@ -2,11 +2,14 @@ import io
 import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from socket import gaierror
+from ssl import SSLCertVerificationError
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from resume_automation.cli import main
 from resume_automation.config import NotificationConfig
-from resume_automation.updates import check_update, version_key
+from resume_automation.updates import GITHUB, PYPI, check_update, version_key
 from scripts.check_release import release_notes
 
 LOG = """# Changelog
@@ -49,31 +52,72 @@ class ReleaseTests(unittest.TestCase):
     def test_numeric_order(self):
         self.assertGreater(version_key("0.10.0"), version_key("0.9.9"))
 
-    def check(self, tag, *, offline=False):
+    def check(self, *responses):
+        def response(value):
+            if isinstance(value, Exception):
+                return value
+            return io.BytesIO(value if isinstance(value, bytes) else json.dumps(value).encode())
+
         with (
-            patch("resume_automation.updates.urlopen") as fetch,
+            patch("resume_automation.updates.urlopen",
+                  side_effect=[response(r) for r in responses]) as fetch,
             patch("resume_automation.updates.__version__", "0.9.0"),
             patch("resume_automation.cli.get_app_paths") as paths,
             redirect_stdout(io.StringIO()) as output,
             redirect_stderr(io.StringIO()) as errors,
         ):
-            if offline:
-                fetch.side_effect = TimeoutError
-            fetch.return_value.__enter__.return_value.read.return_value = json.dumps(
-                {"tag_name": tag}
-            ).encode()
             status = main(["check-update"])
             paths.assert_not_called()
-            fetch.assert_called_once()
-            self.assertEqual(fetch.call_args.kwargs["timeout"], 5)
-            return status, output.getvalue() + errors.getvalue()
+            urls = [call.args[0].full_url for call in fetch.call_args_list]
+            self.assertEqual(urls, [PYPI, GITHUB][:len(responses)])
+            for call in fetch.call_args_list:
+                self.assertEqual(call.kwargs["timeout"], 10)
+            return status, output.getvalue(), errors.getvalue()
 
     def test_check_is_explicit_and_profile_free(self):
-        status, output = self.check("v0.10.0")
-        self.assertEqual(status, 0)
-        self.assertIn("Update available: v0.10.0", output)
-        for tag in ("v0.8.0", "v0.9.0"):
-            self.assertIn("No newer release", self.check(tag)[1])
+        for version in ("0.8.0", "0.9.0", "0.10.0"):
+            status, output, errors = self.check(
+                {"info": {"name": "resume-automation", "version": version}}
+            )
+            self.assertEqual((status, errors), (0, ""))
+            if version == "0.10.0":
+                self.assertIn("Update available: v0.10.0", output)
+                self.assertIn("https://pypi.org/project/resume-automation/0.10.0/", output)
+            else:
+                self.assertIn("No newer release", output)
+
+    def test_github_fallback(self):
+        for failure in (TimeoutError(), b"bad JSON", [], {"info": {"name": "wrong"}},
+                        {"info": {"name": "resume-automation", "version": "0.10.0rc1"}}):
+            with self.subTest(failure=failure):
+                status, output, errors = self.check(failure, {"tag_name": "v0.10.0"})
+                self.assertEqual(status, 0)
+                self.assertIn("Trying GitHub", errors)
+                self.assertIn("releases/tag/v0.10.0", output)
+
+    def test_withdrawn_release_is_not_recommended(self):
+        status, output, errors = self.check(
+            {"info": {"name": "resume-automation", "version": "0.10.0", "yanked": True}}
+        )
+        self.assertEqual(status, 1)
+        self.assertNotIn("Update available", output)
+        self.assertIn("withdrawn", errors)
+
+    def test_network_errors_are_actionable_and_sanitized(self):
+        for failure, reason in [
+            (URLError(TimeoutError()), "timed out"),
+            (URLError(gaierror()), "DNS lookup failed"),
+            (URLError(SSLCertVerificationError()), "certificate verification failed"),
+            (HTTPError(PYPI, 503, "private", {}, None), "HTTP 503"),
+            (URLError("private"), "connection failed"),
+        ]:
+            limited = HTTPError(GITHUB, 403, "private", {"X-RateLimit-Remaining": "0"}, None)
+            status, output, errors = self.check(failure, limited)
+            self.assertEqual(status, 1)
+            self.assertIn(reason, errors)
+            self.assertIn("GitHub: HTTP 403 rate limit", errors)
+            self.assertNotIn("private", output + errors)
+            self.assertNotIn("No newer", output)
 
     def install_url(self, **fields):
         with (
@@ -85,7 +129,10 @@ class ReleaseTests(unittest.TestCase):
             fetch.return_value.__enter__.return_value.read.return_value = json.dumps(
                 {"tag_name": "v0.10.0", **fields}
             ).encode()
-            return main(["check-update", "--install-url"]), output.getvalue()
+            status = main(["check-update", "--install-url"])
+            fetch.assert_called_once()
+            self.assertEqual(fetch.call_args.args[0].full_url, GITHUB)
+            return status, output.getvalue()
 
     def test_install_url_uses_only_release_name_and_digest(self):
         digest = "a" * 64
@@ -116,15 +163,15 @@ class ReleaseTests(unittest.TestCase):
             redirect_stdout(io.StringIO()),
         ):
             read = fetch.return_value.__enter__.return_value.read
-            read.return_value = b'{"tag_name":"v0.9.0"}'
+            read.return_value = b'{"info":{"name":"resume-automation","version":"0.9.0"}}'
             self.assertEqual(check_update(notification=settings), 0)
             send.assert_not_called()
-            read.return_value = b'{"tag_name":"v0.10.0"}'
+            read.return_value = b'{"info":{"name":"resume-automation","version":"0.10.0"}}'
             self.assertEqual(check_update(notification=settings), 0)
             send.assert_called_once()
             self.assertIn("v0.10.0", send.call_args.args[1])
 
     def test_bad_response(self):
         for tag in (None, "bad", "v0.10.0-rc1", "v1.0.0/extra"):
-            self.assertEqual(self.check(tag)[0], 1)
-        self.assertEqual(self.check(None, offline=True)[0], 1)
+            self.assertEqual(self.check({}, {"tag_name": tag})[0], 1)
+        self.assertEqual(self.check(TimeoutError(), TimeoutError())[0], 1)

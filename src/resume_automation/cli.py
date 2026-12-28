@@ -39,9 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    update = commands.add_parser("check-update", help="check GitHub for a newer release and exit")
+    update = commands.add_parser("check-update", help="check PyPI with GitHub fallback")
     mode = update.add_mutually_exclusive_group()
-    mode.add_argument("--install-url", action="store_true", help="print the release URL for pipx")
+    mode.add_argument("--install-url", action="store_true", help="print GitHub wheel URL for pipx")
     mode.add_argument("--notify", metavar="PROFILE", help="notify via this profile")
     add_management_parsers(commands)
 

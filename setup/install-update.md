@@ -20,7 +20,12 @@ from Git or a wheel, switch once with `pipx install --force resume-automation` a
 ## Upgrade to the latest stable release
 
 Run outside your upload window. Use `resume-auto check-update` to compare your installed
-version with the latest GitHub release. Choose the command for your installation source.
+version with PyPI. If PyPI is unavailable or returns malformed data, the CLI tries
+GitHub once. Each request has a 10-second socket timeout. A fallback notice identifies
+the failed source. If both fail, check your connection or proxy and try again later.
+Scheduled uploads do not depend on this check.
+
+Choose the command for your installation source.
 
 | Source | Upgrade command |
 | --- | --- |
@@ -28,7 +33,7 @@ version with the latest GitHub release. Choose the command for your installation
 | GitHub wheel on PowerShell | `pipx install --force (resume-auto check-update --install-url)` |
 | GitHub wheel on macOS or Linux | `url="$(resume-auto check-update --install-url)" && pipx install --force "$url"` |
 
-The wheel helper requires 0.4.0 or later and includes GitHub's SHA-256 digest in the URL.
+The wheel helper requires 0.4.0 or later. It queries GitHub directly for the wheel and SHA-256 digest.
 It rejects older releases, missing wheels and invalid digests. For older installations
 or a specific version, [choose a release manually](#install-a-published-github-wheel).
 A pinned `pipx reinstall` reuses the original source. Scheduled runs never install updates.
