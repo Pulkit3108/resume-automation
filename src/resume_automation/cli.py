@@ -24,6 +24,7 @@ from resume_automation.resume_file import read_resume
 from resume_automation.run_lock import AlreadyRunningError, RunLock
 from resume_automation.schedule_cli import add_schedule_parser, handle_schedule
 from resume_automation.scheduling import SchedulerError
+from resume_automation.updates import check_update
 from resume_automation.workflow import execute
 
 LOGGER = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
 
+    commands.add_parser("check-update", help="check GitHub for a newer release and exit")
     add_management_parsers(commands)
 
     doctor = commands.add_parser("doctor", help="run side-effect-free local readiness checks")
@@ -65,6 +67,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "check-update":
+        return check_update()
     app_paths = get_app_paths()
 
     try:

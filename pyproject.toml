@@ -41,6 +41,8 @@ resume-auto = "resume_automation.cli:main"
 Homepage = "https://github.com/Pulkit3108/resume-automation"
 Issues = "https://github.com/Pulkit3108/resume-automation/issues"
 Source = "https://github.com/Pulkit3108/resume-automation"
+Changelog = "https://github.com/Pulkit3108/resume-automation/blob/main/CHANGELOG.md"
+Releases = "https://github.com/Pulkit3108/resume-automation/releases"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -60,4 +62,4 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]

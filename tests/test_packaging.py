@@ -14,7 +14,7 @@ class PackagingTests(unittest.TestCase):
         setuptools = document["tool"]["setuptools"]
 
         self.assertEqual("resume-automation", project["name"])
-        self.assertEqual("0.2.8", __version__)
+        self.assertRegex(__version__, r"^[0-9]+\.[0-9]+\.[0-9]+$")
         self.assertIn("version", project["dynamic"])
         self.assertEqual(
             "resume_automation.__version__",

@@ -14,9 +14,32 @@ Use the platform guide to install `pipx` first:
 - [Windows](windows.md)
 - [macOS and Linux](macos-linux.md)
 
+## Install a specific release or roll back
+
+Pick a tag from [GitHub Releases](https://github.com/Pulkit3108/resume-automation/releases).
+For example, install the first version with linked files using the following command.
+Omit `--force` on a new installation.
+
+```text
+pipx install --force "git+https://github.com/Pulkit3108/resume-automation.git@v0.2.8"
+resume-auto --version
+resume-auto doctor --profile personal
+resume-auto schedule install --profile personal
+```
+
+Use the same steps with the desired tag to switch versions. Check the [changelog](../CHANGELOG.md)
+before downgrading. Earlier versions may lack commands or support for newer settings.
+A pinned pipx installation stays on that tag when reinstalled. To track main again,
+use `pipx install --force git+https://github.com/Pulkit3108/resume-automation.git`
+and repeat the verification and scheduler steps above.
+
 ## Update To The Latest Functionality
 
-Run outside a scheduled execution window:
+From 0.3.0 onward, `resume-auto check-update` prints the installed version and queries the
+latest published GitHub release. It exits with code 1 if GitHub is unavailable or returns
+an invalid release. `resume-auto --version` works offline.
+
+For installations tracking main, run outside a scheduled execution window:
 
 ```text
 pipx reinstall resume-automation

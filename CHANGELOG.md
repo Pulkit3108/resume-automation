@@ -1,0 +1,112 @@
+# Changelog
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- Run `resume-auto check-update` to compare the installed version with the latest
+  GitHub release. Only this command contacts GitHub for updates.
+- Release checks compare the CLI, package metadata, changelog and release tag.
+  Tagged releases use the matching changelog entry as their release notes.
+
+### Upgrade
+
+For an existing pipx installation tracking the default Git branch, run these commands
+outside the scheduled upload window. Replace `personal` with your profile name.
+
+```text
+pipx reinstall resume-automation
+resume-auto --version
+resume-auto doctor --profile personal
+resume-auto schedule install --profile personal
+```
+
+Repeat the last two commands for each scheduled profile. No profile migration is
+required. Existing credentials, selected files, schedules and history remain in place.
+Pinned installations stay pinned on reinstall. See the
+[upgrade and rollback guide](https://github.com/Pulkit3108/resume-automation/blob/v0.3.0/setup/install-update.md).
+
+## [0.2.8] - 2026-12-28
+
+### Linked files and fingerprints
+
+- Link a file in place with `resume-auto resume link` to pick up replacements on the
+  next run. Existing profiles keep using their managed copies until explicitly linked.
+- Inspect local SHA-256 fingerprints with `profile show` and `history --files`.
+
+### Upload consistency
+
+- Select the exact bytes used for the local fingerprint. Stop on missing or invalid
+  files and preserve existing managed copies when a replacement fails.
+
+## [0.2.7] - 2026-12-24
+
+### History
+
+- Summarize daily upload and scheduling outcomes with `resume-auto history`.
+
+### Upload verification
+
+- Recognize same-day updates using matching file and profile responses and
+  distinguish rejected uploads from unverified results.
+
+## [0.2.6] - 2026-11-16
+
+### Catch-up scheduling
+
+- Attempt one catch-up after missed schedules at login without replaying a backlog.
+  Reinstall the schedule to enable the new triggers.
+
+## [0.2.5] - 2026-10-30
+
+### Windows console fix
+
+- Suppress the Playwright driver console during Windows background runs.
+
+## [0.2.4] - 2026-10-29
+
+### Windows background mode
+
+- Hide scheduled browser activity on Windows. Reinstall existing schedules to
+  refresh the Python launcher.
+
+## [0.2.3] - 2026-10-29
+
+### Run locking
+
+- Use operating-system file locks to prevent overlapping runs and release locks
+  automatically on exit.
+
+## [0.2.2] - 2026-10-28
+
+### Windows reliability
+
+- Improve Windows background execution and scheduled browser reliability.
+
+## [0.2.1] - 2026-10-25
+
+### Setup guidance
+
+- Publish the guided setup and schedule instructions with a version bump.
+
+## [0.2.0] - 2026-10-25
+
+### CLI and packaging
+
+- Rename the CLI to `resume-auto`, separate portal providers from the workflow
+  and read the package version from the application.
+
+## [0.1.0] - 2026-09-20
+
+### Initial automation
+
+- Introduce Naukri résumé automation, readiness checks and named profiles.
+- Subsequent changes during the 0.1.0 series added native scheduling, login
+  recovery, profile cleanup and Windows task fixes.
+
+---
+
+Versions through 0.2.8 were reconstructed from Git history. Dates mark when
+each version first appeared in source.

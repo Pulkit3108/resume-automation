@@ -32,7 +32,8 @@ ruff check .
 pytest
 python -m unittest discover -s tests -v
 python -m pip check
-npx --yes markdownlint-cli2 README.md DESIGN.md CONTRIBUTING.md setup/*.md
+python -m scripts.check_release
+npx --yes markdownlint-cli2 README.md CHANGELOG.md DESIGN.md CONTRIBUTING.md setup/*.md
 ```
 
 Default tests use test doubles and must not contact live job portals, browsers, keyrings, native
@@ -40,6 +41,30 @@ schedulers, notifications, or user data.
 
 The application version has one source in `resume_automation.__version__`; setuptools reads it
 dynamically. Bump it for every user-facing release.
+
+## Releases
+
+1. Add user-facing changes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+   Use numeric `MAJOR.MINOR.PATCH` versions. Increment the patch for fixes and the minor
+   for features. Document incompatible changes and migration steps explicitly.
+   Reserve 1.0.0 for the stable CLI contract.
+2. Update `src/resume_automation/__init__.py` once. Move the release notes into
+   `## [X.Y.Z] - YYYY-MM-DD` below the empty Unreleased section. Include upgrade steps,
+   compatibility and any actions needed for existing schedules.
+3. Run the validation commands and `python -m scripts.check_release --tag vX.Y.Z`.
+   Review the printed notes. Publish the reviewed commit to main and wait for checks.
+4. With release approval, create an annotated tag on the verified main commit and push
+   just that tag. For example, substitute the intended version and verified commit below.
+
+   ```text
+   git tag -a vX.Y.Z COMMIT -m "Resume Automation vX.Y.Z"
+   git push origin refs/tags/vX.Y.Z
+   ```
+
+5. The tag workflow checks the installed package, CLI, changelog and tests before it
+   publishes the matching GitHub Release. Verify the release notes and run
+   `resume-auto check-update`. If publication fails, inspect the workflow before retrying.
+   Never move a published tag to a new commit.
 
 ## Change Boundaries
 

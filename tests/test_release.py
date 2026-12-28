@@ -1,0 +1,80 @@
+import io
+import json
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
+
+from resume_automation.cli import main
+from resume_automation.updates import version_key
+from scripts.check_release import release_notes
+
+LOG = """# Changelog
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-28
+
+New feature.
+
+## [0.2.8] - 2026-12-27
+
+Older change.
+"""
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_tagged_notes_are_scoped(self):
+        self.assertEqual(release_notes(LOG, "0.3.0", "v0.3.0"), "New feature.")
+
+    def test_version_and_tag_consistency(self):
+        for version, tag in [("0.2.8", None), ("0.3.0", "v0.2.8"), ("0.3.0", "0.3.0")]:
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                release_notes(LOG, version, tag)
+
+    def test_broken_history(self):
+        for old, new in [
+            ("0.2.8", "0.3.0"), ("0.2.8", "0.4.0"), ("0.2.8", "0.02.8"),
+            ("2026-12-28", "2026-13-28"), ("New feature.", ""), ("Unreleased", "Unpublished"),
+        ]:
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                release_notes(LOG.replace(old, new), "0.3.0")
+
+    def test_pending_changes_allowed_only_before_tagging(self):
+        pending = LOG.replace("[Unreleased]", "[Unreleased]\nPending")
+        self.assertEqual(release_notes(pending, "0.3.0"), "New feature.")
+        with self.assertRaises(ValueError):
+            release_notes(pending, "0.3.0", "v0.3.0")
+
+    def test_numeric_order(self):
+        self.assertGreater(version_key("0.10.0"), version_key("0.9.9"))
+
+    def check(self, tag, *, offline=False):
+        with (
+            patch("resume_automation.updates.urlopen") as fetch,
+            patch("resume_automation.updates.__version__", "0.9.0"),
+            patch("resume_automation.cli.get_app_paths") as paths,
+            redirect_stdout(io.StringIO()) as output,
+            redirect_stderr(io.StringIO()) as errors,
+        ):
+            if offline:
+                fetch.side_effect = TimeoutError
+            fetch.return_value.__enter__.return_value.read.return_value = json.dumps(
+                {"tag_name": tag}
+            ).encode()
+            status = main(["check-update"])
+            paths.assert_not_called()
+            fetch.assert_called_once()
+            self.assertEqual(fetch.call_args.kwargs["timeout"], 5)
+            return status, output.getvalue() + errors.getvalue()
+
+    def test_check_is_explicit_and_profile_free(self):
+        status, output = self.check("v0.10.0")
+        self.assertEqual(status, 0)
+        self.assertIn("Update available: v0.10.0", output)
+        for tag in ("v0.8.0", "v0.9.0"):
+            self.assertIn("No newer release", self.check(tag)[1])
+
+    def test_bad_response(self):
+        for tag in (None, "bad", "v0.10.0-rc1", "v1.0.0/extra"):
+            self.assertEqual(self.check(tag)[0], 1)
+        self.assertEqual(self.check(None, offline=True)[0], 1)

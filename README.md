@@ -6,6 +6,20 @@ contract without changing profile, scheduling, credential, result, or browser li
 Native operating-system schedulers provide persistent execution without keeping a Python daemon or
 browser process running all day.
 
+## Versions and updates
+
+[Release notes](https://github.com/Pulkit3108/resume-automation/releases) ·
+[Changelog](CHANGELOG.md) · [Install, upgrade or roll back](setup/install-update.md)
+
+```text
+resume-auto --version
+resume-auto check-update
+```
+
+The first command is offline. The second checks GitHub for a newer published version
+on demand. It sends no profile, résumé or login information and never installs anything.
+Scheduled uploads do not check for updates.
+
 ## Keep the uploaded file current
 
 Use `resume-auto resume link "/path/to/resume.pdf" --profile personal` once to use the
