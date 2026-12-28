@@ -39,7 +39,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    commands.add_parser("check-update", help="check GitHub for a newer release and exit")
+    update = commands.add_parser("check-update", help="check GitHub for a newer release and exit")
+    mode = update.add_mutually_exclusive_group()
+    mode.add_argument("--install-url", action="store_true", help="print the release URL for pipx")
+    mode.add_argument("--notify", metavar="PROFILE", help="notify via this profile")
     add_management_parsers(commands)
 
     doctor = commands.add_parser("doctor", help="run side-effect-free local readiness checks")
@@ -68,7 +71,18 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "check-update":
-        return check_update()
+        if not args.notify:
+            return check_update(install_url=args.install_url)
+        try:
+            paths = get_app_paths()
+            name = resolve_profile_name(paths, args.notify)
+            config = load_config(paths.profile(name).config_file, require_resume=False)
+            if not config.notification.enabled:
+                raise ConfigurationError("notifications are disabled for this profile")
+            return check_update(notification=config.notification)
+        except ConfigurationError as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 2
     app_paths = get_app_paths()
 
     try:

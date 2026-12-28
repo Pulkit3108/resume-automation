@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Release packages
+
+- Each release includes a Python wheel and SHA256SUMS. Windows, macOS and Linux
+  must all pass before publication.
+- `resume-auto check-update --install-url` prints the latest stable wheel URL with
+  its SHA-256 hash for pipx. It refuses older, incomplete or ambiguous releases.
+- `resume-auto check-update --notify personal` sends a notice only when a newer
+  version exists and that profile has notifications enabled. Neither option runs
+  during scheduled uploads.
+
+### Installing this release
+
+From a previous version, run the following outside your upload window. Omit
+`--force` for a fresh installation. Existing profiles and linked files stay in place.
+
+```text
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.0/resume_automation-0.4.0-py3-none-any.whl"
+resume-auto --version
+resume-auto doctor --profile personal
+resume-auto schedule install --profile personal
+```
+
+Repeat the last two commands for each scheduled profile. Fresh installations
+should create a profile first. See the [upgrade and rollback guide](https://github.com/Pulkit3108/resume-automation/blob/v0.4.0/setup/install-update.md).
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

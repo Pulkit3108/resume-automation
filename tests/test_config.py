@@ -19,7 +19,7 @@ class ConfigTests(unittest.TestCase):
     def test_windows_trigger_limit_reserves_one_logon_trigger(self) -> None:
         times = tuple(f"{i // 2:02d}:{i % 2 * 30:02d}" for i in range(48))
         config = AppConfig(
-            resume_path=Path("/tmp/resume.pdf"),
+            resume_path=Path("resume.pdf").absolute(),
             schedule=ScheduleConfig(rules=(ScheduleRule(times=times),)),
         )
         with self.assertRaisesRegex(ConfigurationError, "at most 47"):
@@ -62,7 +62,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_insecure_notification_url_is_rejected(self) -> None:
         config = AppConfig(
-            resume_path=Path("/tmp/resume.pdf"),
+            resume_path=Path("resume.pdf").absolute(),
             notification=NotificationConfig(
                 enabled=True,
                 base_url="http://notify.example.test",
@@ -75,7 +75,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_schedule_requires_a_rule(self) -> None:
         config = AppConfig(
-            resume_path=Path("/tmp/resume.pdf"),
+            resume_path=Path("resume.pdf").absolute(),
             schedule=ScheduleConfig(rules=()),
         )
 
@@ -84,7 +84,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_overlapping_schedule_rules_are_rejected(self) -> None:
         config = AppConfig(
-            resume_path=Path("/tmp/resume.pdf"),
+            resume_path=Path("resume.pdf").absolute(),
             schedule=ScheduleConfig(
                 rules=(
                     ScheduleRule(times=("09:00",), days=()),
@@ -98,7 +98,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_unknown_browser_channel_is_rejected(self) -> None:
         config = AppConfig(
-            resume_path=Path("/tmp/resume.pdf"),
+            resume_path=Path("resume.pdf").absolute(),
             browser_channel="firefox",
         )
 
@@ -107,7 +107,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_unknown_browser_mode_is_rejected(self) -> None:
         config = AppConfig(
-            resume_path=Path("/tmp/resume.pdf"),
+            resume_path=Path("resume.pdf").absolute(),
             browser_mode="invisible",
         )
 
@@ -116,7 +116,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_unknown_provider_is_rejected(self) -> None:
         config = AppConfig(
-            resume_path=Path("/tmp/resume.pdf"),
+            resume_path=Path("resume.pdf").absolute(),
             provider="unknown",
         )
 

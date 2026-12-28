@@ -3,75 +3,83 @@
 Resume Automation is installed with `pipx`, which owns a private environment and exposes
 `resume-auto` globally on `PATH`.
 
-## Install Latest Main
+## Install a published release
+
+Use Python 3.12 or newer and pipx. See [Windows](windows.md) or [macOS and Linux](macos-linux.md).
+The [latest release](https://github.com/Pulkit3108/resume-automation/releases/latest) lists the
+wheel, SHA256SUMS and migration notes. Use the wheel URL for the version you want.
+
+For a new installation, omit `--force` and follow the [profile guide](README.md).
+For versions before 0.4.0, use this one-time upgrade outside a scheduled upload window.
 
 ```text
-pipx install git+https://github.com/Pulkit3108/resume-automation.git
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.0/resume_automation-0.4.0-py3-none-any.whl"
+resume-auto --version
 ```
 
-Use the platform guide to install `pipx` first:
+## Upgrade to the latest stable release
 
-- [Windows](windows.md)
-- [macOS and Linux](macos-linux.md)
+From version 0.4.0 onward, run `resume-auto check-update` to see the installed and published
+versions. If an update is available, run the command for your shell.
 
-## Install a specific release or roll back
+PowerShell:
 
-Pick a tag from [GitHub Releases](https://github.com/Pulkit3108/resume-automation/releases).
-For example, install the first version with linked files using the following command.
-Omit `--force` on a new installation.
+```powershell
+pipx install --force (resume-auto check-update --install-url)
+```
+
+macOS or Linux:
+
+```bash
+url="$(resume-auto check-update --install-url)" && pipx install --force "$url"
+```
+
+The helper returns only the official release wheel URL with GitHub's SHA-256 digest
+for pip. It exits with an error if GitHub is unavailable, the latest version is older
+than your installation, or the expected wheel or digest is missing. Running the command
+at the current version can reinstall that version. A pinned `pipx reinstall` reuses its
+original source. The upload scheduler never changes your installation.
+
+## Verify and refresh scheduled profiles
+
+Keep your current profile name. Existing profile settings, credentials, linked paths,
+logs and checkpoints live outside the installed package. Repeat the profile checks for
+each scheduled profile. Confirm the source shown before refreshing its task.
 
 ```text
-pipx install --force "git+https://github.com/Pulkit3108/resume-automation.git@v0.2.8"
 resume-auto --version
+resume-auto profile show personal
 resume-auto doctor --profile personal
 resume-auto schedule install --profile personal
+resume-auto schedule show --profile personal
 ```
 
-Use the same steps with the desired tag to switch versions. Check the [changelog](../CHANGELOG.md)
-before downgrading. Earlier versions may lack commands or support for newer settings.
-A pinned pipx installation stays on that tag when reinstalled. To track main again,
-use `pipx install --force git+https://github.com/Pulkit3108/resume-automation.git`
-and repeat the verification and scheduler steps above.
+Use `schedule install` only for an existing or intended schedule. It replaces that
+profile's native job and refreshes the interpreter path. No manual upload is required.
 
-## Update To The Latest Functionality
+## Optional notifications
 
-From 0.3.0 onward, `resume-auto check-update` prints the installed version and queries the
-latest published GitHub release. It exits with code 1 if GitHub is unavailable or returns
-an invalid release. `resume-auto --version` works offline.
+`resume-auto check-update --notify personal` sends an update notice to that profile's
+configured notification topic only when a newer release exists. Notifications must
+already be enabled. Each invocation checks once and can send a notice. To check weekly,
+schedule this command separately. No login, browser or résumé upload is involved.
 
-For installations tracking main, run outside a scheduled execution window:
+## Verify a download or roll back
+
+Compare the downloaded wheel's hash with SHA256SUMS on the same release using
+`Get-FileHash -Algorithm SHA256 -LiteralPath ".\filename.whl"` in PowerShell or
+`shasum -a 256 filename.whl` on macOS and Linux. Substitute the actual wheel filename.
+
+To roll back, use the desired release's wheel URL with `pipx install --force` and repeat
+the verification steps. Check the [changelog](../CHANGELOG.md) for compatibility first.
+Versions before 0.4.0 have no wheel attached. For example, to return to 0.3.0 with Git:
 
 ```text
-pipx reinstall resume-automation
-resume-auto --version
-resume-auto doctor --profile personal
+pipx install --force "git+https://github.com/Pulkit3108/resume-automation.git@v0.3.0"
 ```
 
-`pipx reinstall` reuses the original Git source and rebuilds the isolated environment. Profile
-configuration, credentials, managed résumés, browser sessions, logs, artifacts, and schedule rules
-live outside the installation and remain intact.
-
-Reinstall each native scheduler job once after an application update so it records the current pipx
-interpreter path:
-
-```text
-resume-auto schedule install --profile personal
-```
-
-The install replaces an existing native job in place; removal is not required first.
-
-Version 0.2.8 supports [linking a résumé in place](README.md#choose-the-upload-file).
-The upgrade preserves the active selection. To follow changes to the original document,
-link it once and confirm its SHA-256 before the next scheduled upload.
-
-Version 0.2.6 adds one catch-up attempt for missed schedule times. Reinstall the native schedule
-after upgrading to enable its startup triggers and checkpoint. Existing unchanged rules retain
-their checkpoint on later reinstalls. The first 0.2.6 installation begins tracking at that time;
-it does not replay runs missed before the feature was installed.
-
-Version 0.2.7 adds same-day upload verification and read-only [history](README.md#check-upload-history).
-Existing logs and schedule checkpoints are compatible. Verify the first scheduled outcome before
-considering a manual upload.
+Linked files require 0.2.8 or later. If you upgraded from an older release, review
+[choosing a file](README.md#choose-the-upload-file) before relying on your schedule.
 
 ## Inspect Installation
 

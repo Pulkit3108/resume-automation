@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from resume_automation import __version__
-from resume_automation.updates import version_key
+from resume_automation.updates import RELEASES, version_key
 
 
 def release_notes(text: str, version: str, tag: str | None = None) -> str:
@@ -39,6 +39,14 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
-        print(release_notes(changelog, __version__, args.tag))
+        notes = release_notes(changelog, __version__, args.tag)
+        wheel = f"resume_automation-{__version__}-py3-none-any.whl"
+        url = f"{RELEASES}/download/v{__version__}/{wheel}"
+        if url not in notes:
+            raise ValueError("missing current wheel URL in release notes")
+        for guide in ("windows.md", "macos-linux.md", "install-update.md"):
+            if url not in (Path("setup") / guide).read_text(encoding="utf-8"):
+                raise ValueError(f"missing current wheel URL in {guide}")
+        print(notes)
     except ValueError as error:
         parser.error(str(error))

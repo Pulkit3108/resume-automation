@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from resume_automation.config import NotificationConfig
-from resume_automation.notifications import send_notification
+from resume_automation.notifications import send_notification, send_update_notification
 from resume_automation.result import Outcome, RunResult
 
 
@@ -17,6 +17,17 @@ class NotificationTests(unittest.TestCase):
 
         self.assertTrue(delivered)
         urlopen.assert_not_called()
+
+    def test_release_notice_uses_the_configured_topic_only(self) -> None:
+        config = NotificationConfig(
+            enabled=True, base_url="https://notify.example.test", topic="updates"
+        )
+        with patch("urllib.request.urlopen") as fetch:
+            fetch.return_value.__enter__.return_value.status = 200
+            self.assertTrue(send_update_notification(config, "Update available: v1.0.0"))
+        request = fetch.call_args.args[0]
+        self.assertEqual(request.full_url, "https://notify.example.test/updates")
+        self.assertIn(b'"outcome": "UPDATE_AVAILABLE"', request.data)
 
     def test_enabled_notification_posts_sanitized_json(self) -> None:
         response = MagicMock()

@@ -113,7 +113,7 @@ def get_app_paths() -> AppPaths:
     if config_override:
         config_dir = Path(config_override).expanduser()
     elif sys.platform == "win32":
-        config_dir = Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming")) / APP_NAME
+        config_dir = Path(os.environ.get("APPDATA") or Path.home() / "AppData/Roaming") / APP_NAME
     elif sys.platform == "darwin":
         config_dir = Path.home() / "Library/Application Support" / APP_NAME
     else:
@@ -122,7 +122,7 @@ def get_app_paths() -> AppPaths:
     if data_override:
         data_dir = Path(data_override).expanduser()
     elif sys.platform == "win32":
-        data_dir = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local")) / APP_NAME
+        data_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / APP_NAME
     elif sys.platform == "darwin":
         data_dir = Path.home() / "Library/Application Support" / APP_NAME
     else:

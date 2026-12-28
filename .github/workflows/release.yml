@@ -11,10 +11,14 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
     timeout-minutes: 10
-    outputs:
-      notes: ${{ steps.release.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,20 +26,37 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python -m pip install '.[dev]'
+      - run: python -m pip wheel --no-deps --wheel-dir dist .
+      - name: Install the built wheel with test dependencies
+        shell: bash
+        run: |
+          wheel=(dist/*.whl)
+          python -m pip install "${wheel[0]}[dev]"
       - run: python -m pip check
       - run: ruff check .
       - run: python -m pytest -q
       - name: Verify installed package, CLI and changelog
-        id: release
+        shell: bash
         run: |
           test "$(resume-auto --version)" = "$(python -c 'from importlib.metadata import version; print(version("resume-automation"))')"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            python -m scripts.check_release --tag "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
-            echo "notes=$(jq -Rs . < "$RUNNER_TEMP/notes.md")" >> "$GITHUB_OUTPUT"
+            python -m scripts.check_release --tag "$GITHUB_REF_NAME" > dist/notes.md
+            test -s "dist/resume_automation-${GITHUB_REF_NAME#v}-py3-none-any.whl"
           else
             python -m scripts.check_release
           fi
+
+      - name: Generate checksums
+        if: runner.os == 'Linux' && github.ref_type == 'tag'
+        working-directory: dist
+        run: sha256sum *.whl > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux' && github.ref_type == 'tag'
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
 
   publish:
     needs: check
@@ -45,10 +66,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
       - name: Publish the verified tag
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTES: ${{ fromJSON(needs.check.outputs.notes) }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "Resume Automation $GITHUB_REF_NAME" --notes-file - <<< "$NOTES"
+          wheel="resume_automation-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "$wheel" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Resume Automation $GITHUB_REF_NAME" --notes-file notes.md

@@ -5,6 +5,7 @@ import logging
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import UTC, datetime
 
 from resume_automation import __version__
 from resume_automation.config import NotificationConfig
@@ -17,11 +18,21 @@ def send_notification(config: NotificationConfig, result: RunResult) -> bool:
     if not config.enabled:
         return True
 
+    return _send(config, result.outcome.value, result.message, result.timestamp_utc)
+
+
+def send_update_notification(config: NotificationConfig, message: str) -> bool:
+    if not config.enabled:
+        return False
+    return _send(config, "UPDATE_AVAILABLE", message, datetime.now(UTC).isoformat())
+
+
+def _send(config: NotificationConfig, outcome: str, message: str, timestamp: str) -> bool:
     url = f"{config.base_url.rstrip('/')}/{urllib.parse.quote(config.topic, safe='')}"
     payload = {
-        "outcome": result.outcome.value,
-        "message": result.message,
-        "timestamp_utc": result.timestamp_utc,
+        "outcome": outcome,
+        "message": message,
+        "timestamp_utc": timestamp,
         "version": __version__,
     }
     request = urllib.request.Request(

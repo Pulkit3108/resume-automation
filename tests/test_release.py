@@ -5,7 +5,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 from resume_automation.cli import main
-from resume_automation.updates import version_key
+from resume_automation.config import NotificationConfig
+from resume_automation.updates import check_update, version_key
 from scripts.check_release import release_notes
 
 LOG = """# Changelog
@@ -73,6 +74,55 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("Update available: v0.10.0", output)
         for tag in ("v0.8.0", "v0.9.0"):
             self.assertIn("No newer release", self.check(tag)[1])
+
+    def install_url(self, **fields):
+        with (
+            patch("resume_automation.updates.urlopen") as fetch,
+            patch("resume_automation.updates.__version__", "0.9.0"),
+            redirect_stdout(io.StringIO()) as output,
+            redirect_stderr(io.StringIO()),
+        ):
+            fetch.return_value.__enter__.return_value.read.return_value = json.dumps(
+                {"tag_name": "v0.10.0", **fields}
+            ).encode()
+            return main(["check-update", "--install-url"]), output.getvalue()
+
+    def test_install_url_uses_only_release_name_and_digest(self):
+        digest = "a" * 64
+        asset = {
+            "name": "resume_automation-0.10.0-py3-none-any.whl",
+            "digest": f"sha256:{digest}",
+            "browser_download_url": "https://example.invalid/wrong",
+        }
+        self.assertEqual(
+            self.install_url(assets=[asset, {"name": "SHA256SUMS"}]),
+            (0, "https://github.com/Pulkit3108/resume-automation/releases/download/"
+             f"v0.10.0/{asset['name']}#sha256={digest}\n"),
+        )
+        for assets in ([], None, [asset, asset], [dict(asset, digest="sha256:bad")],
+                       [dict(asset, name="wrong.whl")]):
+            self.assertEqual(self.install_url(assets=assets), (1, ""))
+        for flag in ("draft", "prerelease"):
+            self.assertEqual(self.install_url(assets=[asset], **{flag: True}), (1, ""))
+        older = dict(asset, name="resume_automation-0.8.0-py3-none-any.whl")
+        self.assertEqual(self.install_url(assets=[older], tag_name="v0.8.0"), (1, ""))
+
+    def test_notification_only_for_newer_versions(self):
+        settings = NotificationConfig(enabled=True, topic="updates")
+        with (
+            patch("resume_automation.updates.urlopen") as fetch,
+            patch("resume_automation.updates.send_update_notification") as send,
+            patch("resume_automation.updates.__version__", "0.9.0"),
+            redirect_stdout(io.StringIO()),
+        ):
+            read = fetch.return_value.__enter__.return_value.read
+            read.return_value = b'{"tag_name":"v0.9.0"}'
+            self.assertEqual(check_update(notification=settings), 0)
+            send.assert_not_called()
+            read.return_value = b'{"tag_name":"v0.10.0"}'
+            self.assertEqual(check_update(notification=settings), 0)
+            send.assert_called_once()
+            self.assertIn("v0.10.0", send.call_args.args[1])
 
     def test_bad_response(self):
         for tag in (None, "bad", "v0.10.0-rc1", "v1.0.0/extra"):

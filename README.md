@@ -16,9 +16,14 @@ resume-auto --version
 resume-auto check-update
 ```
 
-The first command is offline. The second checks GitHub for a newer published version
-on demand. It sends no profile, résumé or login information and never installs anything.
-Scheduled uploads do not check for updates.
+The first command is offline. The second queries GitHub on demand without sending profile
+data. For an optional alert, use `resume-auto check-update --notify personal` with a
+notification-enabled profile. Scheduled uploads never check for or install updates.
+
+For version 0.4.0 and later, upgrade to the latest published wheel in PowerShell with
+`pipx install --force (resume-auto check-update --install-url)`.
+Follow the [upgrade guide](setup/install-update.md) to verify the installation and refresh
+native jobs. Earlier versions need the first wheel installation described there.
 
 ## Keep the uploaded file current
 

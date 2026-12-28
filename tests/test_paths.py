@@ -16,6 +16,7 @@ class PathTests(unittest.TestCase):
         }
         with (
             patch("resume_automation.paths.sys.platform", "win32"),
+            patch.object(Path, "home", side_effect=AssertionError("unneeded home lookup")),
             patch.dict(os.environ, environment, clear=True),
         ):
             paths = get_app_paths()

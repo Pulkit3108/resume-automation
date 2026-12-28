@@ -38,8 +38,10 @@ Close and reopen the terminal once so the updated `PATH` is loaded.
 
 ## Install Resume Automation
 
+For a different release or an existing installation see the [upgrade guide](install-update.md).
+
 ```bash
-pipx install git+https://github.com/Pulkit3108/resume-automation.git
+pipx install "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.0/resume_automation-0.4.0-py3-none-any.whl"
 resume-auto --version
 ```
 

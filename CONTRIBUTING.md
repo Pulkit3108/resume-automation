@@ -52,7 +52,8 @@ dynamically. Bump it for every user-facing release.
    `## [X.Y.Z] - YYYY-MM-DD` below the empty Unreleased section. Include upgrade steps,
    compatibility and any actions needed for existing schedules.
 3. Run the validation commands and `python -m scripts.check_release --tag vX.Y.Z`.
-   Review the printed notes. Publish the reviewed commit to main and wait for checks.
+   Refresh the pinned installation examples in the three setup guides and check the
+   wheel URL in the upgrade notes. Review the printed notes. Publish the reviewed commit to main and wait for checks.
 4. With release approval, create an annotated tag on the verified main commit and push
    just that tag. For example, substitute the intended version and verified commit below.
 
@@ -61,9 +62,10 @@ dynamically. Bump it for every user-facing release.
    git push origin refs/tags/vX.Y.Z
    ```
 
-5. The tag workflow checks the installed package, CLI, changelog and tests before it
-   publishes the matching GitHub Release. Verify the release notes and run
-   `resume-auto check-update`. If publication fails, inspect the workflow before retrying.
+5. The workflow builds and tests the wheel on Linux, Windows and macOS. A tagged
+   release publishes the tested Linux-built universal wheel, SHA256SUMS and release notes
+   only after all three jobs pass. Verify both assets, the release notes and
+   `resume-auto check-update --install-url`. If publication fails, inspect the workflow before retrying.
    Never move a published tag to a new commit.
 
 ## Change Boundaries
