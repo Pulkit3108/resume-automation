@@ -32,10 +32,13 @@ and does not apply to Windows PowerShell; reopening PowerShell is the correct ac
 
 ## Install Resume Automation
 
+For [PyPI installation](install-update.md#install-from-pypi), use `pipx install resume-automation`.
+The following example pins the GitHub wheel instead.
+
 For a different release or an existing installation see the [upgrade guide](install-update.md).
 
 ```powershell
-pipx install "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.1/resume_automation-0.4.1-py3-none-any.whl"
+pipx install "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.2/resume_automation-0.4.2-py3-none-any.whl"
 resume-auto --version
 ```
 

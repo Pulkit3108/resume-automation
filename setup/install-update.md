@@ -3,7 +3,20 @@
 Resume Automation is installed with `pipx`, which owns a private environment and exposes
 `resume-auto` globally on `PATH`.
 
-## Install a published release
+## Install from PyPI
+
+Use pipx with Python 3.12 or newer. Confirm the package and version on
+[PyPI](https://pypi.org/project/resume-automation/) before installing.
+
+- New setup: `pipx install resume-automation`, then [create a profile](README.md).
+- Switch from a Git or wheel installation: `pipx install --force resume-automation`.
+- Subsequent updates: `pipx upgrade resume-automation`.
+
+Run outside your upload window, then [verify the version and refresh scheduled
+profiles](#verify-and-refresh-scheduled-profiles). To pin a PyPI release, use
+`pipx install --force "resume-automation==0.4.2"`. Earlier versions are GitHub-only.
+
+## Install a published GitHub wheel
 
 Use Python 3.12 or newer and pipx. See [Windows](windows.md) or [macOS and Linux](macos-linux.md).
 The [latest release](https://github.com/Pulkit3108/resume-automation/releases/latest) lists the
@@ -13,7 +26,7 @@ For a new installation, omit `--force` and follow the [profile guide](README.md)
 For versions before 0.4.0, use this one-time upgrade outside a scheduled upload window.
 
 ```text
-pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.1/resume_automation-0.4.1-py3-none-any.whl"
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.2/resume_automation-0.4.2-py3-none-any.whl"
 resume-auto --version
 ```
 

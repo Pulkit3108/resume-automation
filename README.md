@@ -6,10 +6,23 @@ contract without changing profile, scheduling, credential, result, or browser li
 Native operating-system schedulers provide persistent execution without keeping a Python daemon or
 browser process running all day.
 
+## Install with pipx
+
+Use Python 3.12 or newer. For a first install, check that the
+[PyPI project](https://pypi.org/project/resume-automation/) links to this repository.
+
+```text
+pipx install resume-automation
+resume-auto --version
+```
+
+Use `pipx upgrade resume-automation` for PyPI installations. Existing Git or wheel
+users can [switch to PyPI](https://github.com/Pulkit3108/resume-automation/blob/main/setup/install-update.md#install-from-pypi) or stay on GitHub.
+
 ## Versions and updates
 
 [Release notes](https://github.com/Pulkit3108/resume-automation/releases) ·
-[Changelog](CHANGELOG.md) · [Install, upgrade or roll back](setup/install-update.md)
+[Changelog](https://github.com/Pulkit3108/resume-automation/blob/main/CHANGELOG.md) · [Install, upgrade or roll back](https://github.com/Pulkit3108/resume-automation/blob/main/setup/install-update.md)
 
 ```text
 resume-auto --version
@@ -22,7 +35,7 @@ notification-enabled profile. Scheduled uploads never check for or install updat
 
 For version 0.4.0 and later, upgrade to the latest published wheel in PowerShell with
 `pipx install --force (resume-auto check-update --install-url)`.
-Follow the [upgrade guide](setup/install-update.md) to verify the installation and refresh
+Follow the [upgrade guide](https://github.com/Pulkit3108/resume-automation/blob/main/setup/install-update.md) to verify the installation and refresh
 native jobs. Earlier versions need the first wheel installation described there.
 
 ## Keep the uploaded file current
@@ -31,7 +44,7 @@ Use `resume-auto resume link "/path/to/resume.pdf" --profile personal` once to u
 original file on each run. Replace that file at the same path whenever you revise it.
 Existing profiles keep their managed copies until you explicitly switch. Check
 `resume-auto profile show personal` for the active path, source, modification time and SHA-256.
-See [choosing a file](setup/README.md#choose-the-upload-file) for verification and rollback.
+See [choosing a file](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md#choose-the-upload-file) for verification and rollback.
 
 ## What It Provides
 
@@ -65,24 +78,24 @@ Playwright-managed Chromium browser are optional alternatives.
 
 Choose the operating-system guide:
 
-- [Windows setup](setup/windows.md)
-- [macOS and Linux setup](setup/macos-linux.md)
+- [Windows setup](https://github.com/Pulkit3108/resume-automation/blob/main/setup/windows.md)
+- [macOS and Linux setup](https://github.com/Pulkit3108/resume-automation/blob/main/setup/macos-linux.md)
 
-After installation, use the shared [profile, upload, scheduling, update, and cleanup workflow](setup/README.md).
+After installation, use the shared [profile, upload, scheduling, update, and cleanup workflow](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md).
 
-For upgrades or removal, see [install, update, and uninstall](setup/install-update.md).
+For upgrades or removal, see [install, update, and uninstall](https://github.com/Pulkit3108/resume-automation/blob/main/setup/install-update.md).
 
 ## Documentation
 
 | Document | Scope |
 | --- | --- |
-| [Setup and usage](setup/README.md) | Cross-platform commands and lifecycle |
-| [Windows setup](setup/windows.md) | Native Python, PowerShell, and Task Scheduler |
-| [macOS and Linux setup](setup/macos-linux.md) | Keyring, `launchd`, and systemd user setup |
-| [Install, update, and uninstall](setup/install-update.md) | pipx application lifecycle |
-| [Design](DESIGN.md) | Architecture, safety invariants, concurrency, and resource lifecycle |
-| [Contributing](CONTRIBUTING.md) | Clone-based development and verification |
-| [Example configuration](config.example.toml) | Generated profile configuration shape |
+| [Setup and usage](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md) | Cross-platform commands and lifecycle |
+| [Windows setup](https://github.com/Pulkit3108/resume-automation/blob/main/setup/windows.md) | Native Python, PowerShell, and Task Scheduler |
+| [macOS and Linux setup](https://github.com/Pulkit3108/resume-automation/blob/main/setup/macos-linux.md) | Keyring, `launchd`, and systemd user setup |
+| [Install, update, and uninstall](https://github.com/Pulkit3108/resume-automation/blob/main/setup/install-update.md) | pipx application lifecycle |
+| [Design](https://github.com/Pulkit3108/resume-automation/blob/main/DESIGN.md) | Architecture, safety invariants, concurrency, and resource lifecycle |
+| [Contributing](https://github.com/Pulkit3108/resume-automation/blob/main/CONTRIBUTING.md) | Clone-based development and verification |
+| [Example configuration](https://github.com/Pulkit3108/resume-automation/blob/main/config.example.toml) | Generated profile configuration shape |
 
 ## Safety Summary
 
@@ -98,7 +111,7 @@ For upgrades or removal, see [install, update, and uninstall](setup/install-upda
 ## License
 
 Starting with v0.4.1, Resume Automation is licensed under the
-[GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+[GNU General Public License, version 3 only](https://github.com/Pulkit3108/resume-automation/blob/main/LICENSE) (`GPL-3.0-only`).
 
 Some earlier releases contained inconsistent license notices. See the
-[changelog](CHANGELOG.md) for the correction.
+[changelog](https://github.com/Pulkit3108/resume-automation/blob/main/CHANGELOG.md) for the correction.

@@ -68,6 +68,18 @@ dynamically. Bump it for every user-facing release.
    `resume-auto check-update --install-url`. If publication fails, inspect the workflow before retrying.
    Never move a published tag to a new commit.
 
+## PyPI publication
+
+Only the tag workflow's final job may request an OIDC token. It uses GitHub environment
+`pypi` and publishes the same checked wheel as the GitHub release. Configure the trusted
+publisher on PyPI for owner `Pulkit3108`, repository `resume-automation`, workflow
+`release.yml` and environment `pypi`. Restrict the GitHub environment to version tags.
+No PyPI API token belongs in GitHub or the repository.
+
+Confirm the PyPI wheel digest matches SHA256SUMS. If the GitHub release succeeds but
+PyPI fails, check whether the wheel already exists before rerunning just the failed job.
+Never replace a published file. Use a new version for corrections.
+
 ## Change Boundaries
 
 - Keep portal behavior in `providers/<name>.py` behind the provider contract.

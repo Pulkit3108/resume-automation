@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-28
+
+### Python package distribution
+
+- Add PyPI Trusted Publishing for the same verified wheel published on GitHub.
+- Validate package metadata and README links before publication.
+- No changes to profiles, scheduling, stored credentials or upload behavior.
+
+### Upgrade to 0.4.2
+
+After the [PyPI listing](https://pypi.org/project/resume-automation/0.4.2/) is live,
+use `pipx install --force resume-automation` to switch an existing Git or wheel install.
+For a first install use `pipx install resume-automation`. Future PyPI updates use
+`pipx upgrade resume-automation`.
+
+For the GitHub wheel instead:
+
+```text
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.2/resume_automation-0.4.2-py3-none-any.whl"
+```
+
+After upgrading, [verify your profile and refresh scheduled jobs](https://github.com/Pulkit3108/resume-automation/blob/v0.4.2/setup/install-update.md#verify-and-refresh-scheduled-profiles).
+
 ## [0.4.1] - 2026-12-28
 
 ### License consistency
