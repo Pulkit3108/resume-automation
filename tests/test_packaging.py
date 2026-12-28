@@ -8,6 +8,18 @@ from resume_automation import __version__
 
 
 class PackagingTests(unittest.TestCase):
+    def test_license_matches_readme_and_bundled_text(self) -> None:
+        project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+        self.assertEqual("GPL-3.0-only", project["license"])
+        self.assertEqual(["LICENSE"], project["license-files"])
+        readme = Path("README.md").read_text(encoding="utf-8").partition("## License")[2]
+        self.assertIn("GPL-3.0-only", readme)
+        self.assertIn("](LICENSE)", readme)
+        self.assertNotIn("MIT License", readme)
+        lines = Path("LICENSE").read_text(encoding="utf-8").splitlines()
+        self.assertEqual("GNU GENERAL PUBLIC LICENSE", lines[0].strip())
+        self.assertEqual("Version 3, 29 June 2007", lines[1].strip())
+
     def test_distribution_version_and_cli_entry_point_are_consistent(self) -> None:
         document = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
         project = document["project"]

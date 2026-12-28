@@ -39,11 +39,12 @@ jobs:
         shell: bash
         run: |
           test "$(resume-auto --version)" = "$(python -c 'from importlib.metadata import version; print(version("resume-automation"))')"
+          wheel=(dist/*.whl)
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            python -m scripts.check_release --tag "$GITHUB_REF_NAME" > dist/notes.md
+            python -m scripts.check_release --wheel "${wheel[0]}" --tag "$GITHUB_REF_NAME" > dist/notes.md
             test -s "dist/resume_automation-${GITHUB_REF_NAME#v}-py3-none-any.whl"
           else
-            python -m scripts.check_release
+            python -m scripts.check_release --wheel "${wheel[0]}"
           fi
 
       - name: Generate checksums

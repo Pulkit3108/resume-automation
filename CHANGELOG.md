@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
+### License consistency
+
+- From this release onward, the README and package metadata specify
+  `GPL-3.0-only` and the wheel includes the original GNU GPL version 3 license.
+  Some earlier releases carried conflicting MIT labels alongside that license file.
+  The previously published tags and downloads are unchanged.
+- Release checks now compare the built wheel's license declaration and bundled
+  license with the source repository.
+- No changes to upload behavior, credentials, profiles or schedules.
+
+### Upgrade to 0.4.1
+
+```text
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.1/resume_automation-0.4.1-py3-none-any.whl"
+resume-auto --version
+```
+
+For existing scheduled installations, follow the
+[verification steps](https://github.com/Pulkit3108/resume-automation/blob/v0.4.1/setup/install-update.md#verify-and-refresh-scheduled-profiles).
+
 ## [0.4.0] - 2026-12-28
 
 ### Release packages

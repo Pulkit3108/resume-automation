@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Cross-platform scheduled resume updates for job portals"
 readme = "README.md"
 requires-python = ">=3.12"
-license = "MIT"
+license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 keywords = ["resume", "automation", "job-portal", "playwright", "scheduler"]
 classifiers = [

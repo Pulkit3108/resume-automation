@@ -13,7 +13,7 @@ For a new installation, omit `--force` and follow the [profile guide](README.md)
 For versions before 0.4.0, use this one-time upgrade outside a scheduled upload window.
 
 ```text
-pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.0/resume_automation-0.4.0-py3-none-any.whl"
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.1/resume_automation-0.4.1-py3-none-any.whl"
 resume-auto --version
 ```
 

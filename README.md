@@ -97,4 +97,8 @@ For upgrades or removal, see [install, update, and uninstall](setup/install-upda
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+Starting with v0.4.1, Resume Automation is licensed under the
+[GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+
+Some earlier releases contained inconsistent license notices. See the
+[changelog](CHANGELOG.md) for the correction.
