@@ -16,10 +16,11 @@ from resume_automation.credentials import CredentialStore
 from resume_automation.history import print_history
 from resume_automation.paths import AppPaths, ProfilePaths, get_app_paths
 from resume_automation.profile_cli import add_management_parsers, handle_management_command
-from resume_automation.profile_store import resolve_profile_name
+from resume_automation.profile_store import is_managed, resolve_profile_name
 from resume_automation.providers import create_provider
 from resume_automation.providers.base import AuthState
 from resume_automation.result import Outcome
+from resume_automation.resume_file import read_resume
 from resume_automation.run_lock import AlreadyRunningError, RunLock
 from resume_automation.schedule_cli import add_schedule_parser, handle_schedule
 from resume_automation.scheduling import SchedulerError
@@ -55,6 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     history = commands.add_parser("history", help="summarize daily results from profile logs")
     history.add_argument("--profile")
+    history.add_argument("--files", action="store_true", help="show local file fingerprints")
     history.add_argument("--days", type=int, default=30, help="local calendar days, default 30")
 
     add_schedule_parser(commands)
@@ -76,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             if not 1 <= args.days <= 3650:
                 raise ConfigurationError("--days must be between 1 and 3650")
             try:
-                print_history(runtime_paths.logs, days=args.days)
+                print_history(runtime_paths.logs, days=args.days, files=args.files)
             except OSError as error:
                 raise ConfigurationError("cannot read profile history") from error
             return 0
@@ -88,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "login":
             return _login(config_path, runtime_paths, profile_name)
         if args.command == "run":
-            config = load_config(config_path)
+            config = load_config(config_path, require_resume=False)
             result = execute(
                 config,
                 runtime_paths,
@@ -97,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
                 scheduled=args.scheduled,
             )
             print(f"{result.outcome.value}: {result.message}")
+            if result.resume_sha256:
+                print(f"Local SHA-256: {result.resume_sha256}")
             if result.artifact_dir:
                 print(f"Artifacts: {result.artifact_dir}")
             _print_run_guidance(result.outcome, profile_name)
@@ -130,9 +134,10 @@ def _doctor(
     try:
         config = load_config(config_path)
         checks.append(("Configuration schema", True, "valid"))
-        checks.append(("Resume", True, f"{config.resume_path.name} is readable"))
-        managed = config.resume_path.parent.resolve() == paths.resumes.resolve()
-        checks.append(("Managed résumé", managed, str(config.resume_path)))
+        snapshot = read_resume(config.resume_path, config.max_resume_mb)
+        mode = "Managed copy" if is_managed(config, paths) else "Linked file"
+        checks.append((mode, True, str(config.resume_path)))
+        checks.append(("Local SHA-256", True, snapshot.sha256))
     except ConfigurationError as error:
         checks.append(("Configuration schema", False, str(error)))
     try:

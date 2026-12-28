@@ -59,7 +59,19 @@ def _lines(logs: Path) -> Iterator[str]:
             continue
 
 
-def print_history(logs: Path, *, days: int) -> None:
+def print_history(logs: Path, *, days: int, files: bool = False) -> None:
+    if files:
+        today = date.today()
+        start = today - timedelta(days=days - 1)
+        print("Local time           Outcome             Local SHA-256 (before upload)")
+        for line in _lines(logs):
+            match = _EVENT.match(line)
+            if not match or not match[2] or not start.isoformat() <= match[1] <= today.isoformat():
+                continue
+            fingerprint = re.search(r" resume_sha256=([a-f0-9]{64}) ", line)
+            digest = fingerprint[1] if fingerprint else "unavailable"
+            print(f"{line[:19]}  {match[2]:<19} {digest}")
+        return
     counts = daily_counts(_lines(logs), today=date.today(), days=days)
     if not counts:
         print("No retained run records for this period.")

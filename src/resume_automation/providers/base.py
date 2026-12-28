@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from pathlib import Path
 from typing import Protocol
+
+from resume_automation.resume_file import ResumeFile
 
 
 class AuthState(StrEnum):
@@ -53,4 +54,4 @@ class PortalProvider(Protocol):
 
     def inspect_resume_section(self) -> str: ...
 
-    def upload_resume(self, resume_path: Path) -> str: ...
+    def upload_resume(self, resume: ResumeFile) -> str: ...

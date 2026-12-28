@@ -18,6 +18,7 @@ from resume_automation.profile_store import (
     list_profiles,
     list_resumes,
     load_profile,
+    remove_profile,
     remove_resume,
     resolve_profile_name,
     select_resume,
@@ -102,6 +103,66 @@ class ProfileTests(unittest.TestCase):
             remove_resume(selected, profile_paths, "first.pdf")
             self.assertEqual(["second.pdf"], [path.name for path in list_resumes(profile_paths)])
             self.assertEqual(selected, load_profile(paths, "personal"))
+
+    def test_link_follows_replacements_and_keeps_managed_copy_separate(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppPaths(root / "config", root / "data")
+            source = root / "My Resume.pdf"
+            source.write_bytes(b"%PDF-old")
+            _, profile = create_profile(
+                paths, name="personal", username="user@example.test", resume_source=source
+            )
+
+            def command(*args: str) -> str:
+                cli = build_parser().parse_args(["resume", *args, "--profile", "personal"])
+                with redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(handle_management_command(cli, paths), 0)
+                return out.getvalue()
+
+            self.assertIn("linked", command("link", str(source)))
+            self.assertIn(f"* {source} (linked)", command("list"))
+            replacement = root / "new.pdf"
+            replacement.write_bytes(b"%PDF-new")
+            replacement.replace(source)
+            self.assertEqual(load_profile(paths, "personal").resume_path.read_bytes(), b"%PDF-new")
+            self.assertEqual((profile.resumes / source.name).read_bytes(), b"%PDF-old")
+            with self.assertRaises(ConfigurationError):
+                command("link", str(profile.resumes / source.name))
+            self.assertEqual(load_profile(paths, "personal").resume_path, source)
+            source.unlink()
+            with self.assertRaises(ConfigurationError):
+                load_profile(paths, "personal")
+            command("select", source.name)
+            self.assertEqual(load_profile(paths, "personal").resume_path.read_bytes(), b"%PDF-old")
+
+    def test_linked_profile_removal_preserves_original(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppPaths(root / "config", root / "data")
+            source = root / "current.pdf"
+            source.write_bytes(b"%PDF-new")
+            config, profile = create_profile(
+                paths, name="personal", username="user@example.test",
+                resume_source=source, link=True,
+            )
+            self.assertEqual(config.resume_path, source)
+            self.assertEqual(list_resumes(profile), [])
+            remove_profile(paths, "personal")
+            self.assertEqual(source.read_bytes(), b"%PDF-new")
+
+    def test_bad_replacement_does_not_overwrite_managed_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppPaths(root / "config", root / "data").profile("personal")
+            source = root / "current.pdf"
+            source.write_bytes(b"%PDF-original")
+            saved = import_resume(paths, source)
+            for content in (b"", b"<html>error</html>", b"%PDF-" + b"x" * 1048576):
+                source.write_bytes(content)
+                with self.assertRaises(ConfigurationError):
+                    import_resume(paths, source, replace_existing=True, max_resume_mb=1)
+                self.assertEqual(saved.read_bytes(), b"%PDF-original")
 
     def test_active_resume_cannot_be_removed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -13,7 +13,7 @@ architecture and durable design decisions.
 
 ## Core Principles
 
-- Validate configuration and the managed résumé before opening a browser.
+- Validate configuration and the selected résumé before opening a browser.
 - Keep credentials exclusively in the OS keyring.
 - Reuse private browser session data without keeping a browser process alive.
 - Stop before upload during a dry run.
@@ -32,18 +32,18 @@ Manual CLI or native scheduler
 resolve named profile and platform paths
         |
         v
-validate configuration and managed résumé
+validate profile configuration
         |
         v
 acquire per-profile process lock
         |
         v
-launch one persistent-data browser context
+read selected file into a bounded snapshot, then launch one browser context
         |
         +--> classify authentication
         +--> inspect résumé section
         +--> stop here for dry run
-        +--> select exact managed résumé
+        +--> select the snapshot bytes with the original filename and MIME type
         +--> wait for any valid post-upload evidence
         |
         v
@@ -100,7 +100,7 @@ Each named profile owns:
 
 - username or email;
 - portal provider identifier;
-- one selected managed résumé plus optional inactive managed copies;
+- one linked file or managed copy plus optional inactive managed copies;
 - browser channel and background, headed, or headless mode;
 - timeout, retention, size, notification, and schedule settings;
 - an OS-keyring entry keyed by profile name;
@@ -112,7 +112,11 @@ the platform data directory. The repository contains neither runtime configurati
 
 Profile removal is a confirmed lifecycle operation. It verifies/removes the scheduler job, removes
 the keyring credential, then deletes managed configuration and mutable state. It never deletes the
-repository or the original résumé used for import.
+repository or an external linked file.
+
+The profile stores the absolute selected path. The CLI reads the file once per due run and
+passes the same immutable bytes to Playwright and SHA-256. Results and local history keep
+the digest without sending it to notification services. No portal download is implied.
 
 ## Authentication State Machine
 

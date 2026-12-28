@@ -32,6 +32,28 @@ class HistoryTests(unittest.TestCase):
             {day: dict(verified=1, unknown=2, rejected=1, dry=1, other=1, skipped=1)},
         )
 
+    def test_files_shows_local_digest_without_private_messages(self):
+        with tempfile.TemporaryDirectory() as temp:
+            paths = AppPaths(Path(temp) / "config", Path(temp) / "data")
+            profile = paths.profile("personal")
+            profile.ensure_runtime_dirs()
+            profile.config_file.touch()
+            prefix = (f"{date.today()} 09:00:00,123 INFO resume_automation.workflow "
+                      "automation run completed outcome=SUCCESS ")
+            digest = "b" * 64
+            (profile.logs / "resume-auto.log.1").write_text(
+                prefix + "message=private-text\n" + prefix +
+                f"dry_run=False scheduled=True resume_sha256={digest} message=private-text\n"
+            )
+            with (
+                patch("resume_automation.cli.get_app_paths", return_value=paths),
+                redirect_stdout(io.StringIO()) as out,
+            ):
+                self.assertEqual(main(["history", "--profile", "personal", "--files"]), 0)
+            self.assertIn(digest, out.getvalue())
+            self.assertIn("unavailable", out.getvalue())
+            self.assertNotIn("private-text", out.getvalue())
+
     def test_cli_reads_rotations_without_creating_a_browser_or_new_log(self):
         with tempfile.TemporaryDirectory() as temp:
             paths = AppPaths(Path(temp) / "config", Path(temp) / "data")

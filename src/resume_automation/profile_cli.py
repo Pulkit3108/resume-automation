@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 from resume_automation.config import SUPPORTED_PROVIDERS, AppConfig, ConfigurationError
@@ -11,6 +12,8 @@ from resume_automation.paths import AppPaths, ProfilePaths
 from resume_automation.profile_store import (
     create_profile,
     import_resume,
+    is_managed,
+    link_source,
     list_profiles,
     list_resumes,
     load_profile,
@@ -22,6 +25,7 @@ from resume_automation.profile_store import (
     set_default_profile,
     update_profile,
 )
+from resume_automation.resume_file import read_resume
 from resume_automation.run_lock import AlreadyRunningError, RunLock
 from resume_automation.scheduling import SchedulerError, scheduler_for_profile
 
@@ -34,6 +38,7 @@ def add_management_parsers(commands: argparse._SubParsersAction[argparse.Argumen
     create.add_argument("--provider", choices=SUPPORTED_PROVIDERS, default="naukri")
     create.add_argument("--username")
     create.add_argument("--resume", type=Path)
+    create.add_argument("--link", action="store_true", help="follow the original file path")
     profile_commands.add_parser("list")
     show = profile_commands.add_parser("show")
     show.add_argument("name")
@@ -68,7 +73,10 @@ def add_management_parsers(commands: argparse._SubParsersAction[argparse.Argumen
 
     resume = commands.add_parser("resume", help="manage profile résumés")
     resume_commands = resume.add_subparsers(dest="resume_command", required=True)
-    add = resume_commands.add_parser("add")
+    link = resume_commands.add_parser("link", help="use a file in place on every run")
+    link.add_argument("source", type=Path)
+    link.add_argument("--profile")
+    add = resume_commands.add_parser("add", help="import a managed copy")
     add.add_argument("source", type=Path)
     add.add_argument("--profile")
     add.add_argument("--replace", action="store_true")
@@ -90,7 +98,10 @@ def handle_management_command(args: argparse.Namespace, paths: AppPaths) -> int:
     profile_name = resolve_profile_name(paths, args.profile)
     if args.command == "credentials":
         return _credentials_command(args, profile_name)
-    return _resume_command(args, paths, profile_name)
+    if args.resume_command == "list":
+        return _resume_command(args, paths, profile_name)
+    with RunLock(paths.profile(profile_name).run_lock):
+        return _resume_command(args, paths, profile_name)
 
 
 def _profile_command(args: argparse.Namespace, paths: AppPaths) -> int:
@@ -131,6 +142,7 @@ def _profile_command(args: argparse.Namespace, paths: AppPaths) -> int:
             provider=args.provider,
             username=username,
             resume_source=resume,
+            link=args.link,
         )
         try:
             CredentialStore().set(config.profile_name, password)
@@ -143,7 +155,7 @@ def _profile_command(args: argparse.Namespace, paths: AppPaths) -> int:
         if became_default:
             set_default_profile(paths, config.profile_name)
         print(f"Profile created: {config.profile_name}")
-        print(f"Managed résumé: {profile_paths.resumes / config.resume_path.name}")
+        _print_resume(config, profile_paths)
         if became_default:
             print(f"Default profile: {config.profile_name}")
         print(f"Next: resume-auto doctor --profile {config.profile_name}")
@@ -202,6 +214,20 @@ def _remove_profile_command(args: argparse.Namespace, paths: AppPaths) -> int:
     return 0
 
 
+def _print_resume(config: AppConfig, paths: ProfilePaths) -> None:
+    print(f"Active résumé:       {config.resume_path.name}")
+    print(f"Résumé path:         {config.resume_path}")
+    mode = "managed copy (original changes ignored)" if is_managed(config, paths) else "linked"
+    print(f"Source:              {mode}")
+    try:
+        snapshot = read_resume(config.resume_path, config.max_resume_mb)
+    except ConfigurationError as error:
+        print(f"File unavailable:    {error}")
+        return
+    print(f"Modified locally:    {datetime.fromtimestamp(snapshot.modified):%Y-%m-%d %H:%M:%S}")
+    print(f"SHA-256:             {snapshot.sha256}")
+
+
 def _show_profile(config: AppConfig, paths: ProfilePaths) -> int:
     try:
         credentials = "yes" if CredentialStore().has(config.profile_name) else "no"
@@ -216,8 +242,7 @@ def _show_profile(config: AppConfig, paths: ProfilePaths) -> int:
     print(f"Provider:            {config.provider}")
     print(f"Username:            {config.username}")
     print(f"Credentials stored:  {credentials}")
-    print(f"Active résumé:       {config.resume_path.name}")
-    print(f"Résumé path:         {config.resume_path}")
+    _print_resume(config, paths)
     print(f"Browser channel:     {config.browser_channel}")
     print(f"Browser mode:        {config.browser_mode}")
     rules = "; ".join(
@@ -248,7 +273,14 @@ def _credentials_command(args: argparse.Namespace, profile_name: str) -> int:
 def _resume_command(args: argparse.Namespace, paths: AppPaths, profile_name: str) -> int:
     profile_paths = paths.profile(profile_name)
     config = load_profile(paths, profile_name, require_resume=False)
+    if args.resume_command == "link":
+        source = link_source(paths, args.source, config.max_resume_mb)
+        selected = update_profile(config, profile_paths, resume_path=source)
+        _print_resume(selected, profile_paths)
+        return 0
     if args.resume_command == "list":
+        if not is_managed(config, profile_paths):
+            print(f"* {config.resume_path} (linked)")
         resumes = list_resumes(profile_paths)
         if not resumes:
             print("No managed résumés.")
@@ -267,7 +299,7 @@ def _resume_command(args: argparse.Namespace, paths: AppPaths, profile_name: str
         )
         if args.select:
             select_resume(config, profile_paths, managed.name)
-        print(f"Résumé imported: {managed.name}")
+        print(f"Imported managed copy: {managed.name} (original changes ignored)")
         if args.select:
             print("Active résumé updated.")
         return 0

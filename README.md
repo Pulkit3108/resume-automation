@@ -1,10 +1,18 @@
 # Resume Automation
 
-A cross-platform Python CLI that safely updates a managed résumé on a configured job-portal profile
+A cross-platform Python CLI that safely updates a selected résumé on a configured job-portal profile
 and exits. Naukri is the first provider; additional portals can be added behind the provider
 contract without changing profile, scheduling, credential, result, or browser lifecycle code.
 Native operating-system schedulers provide persistent execution without keeping a Python daemon or
 browser process running all day.
+
+## Keep the uploaded file current
+
+Use `resume-auto resume link "/path/to/resume.pdf" --profile personal` once to use the
+original file on each run. Replace that file at the same path whenever you revise it.
+Existing profiles keep their managed copies until you explicitly switch. Check
+`resume-auto profile show personal` for the active path, source, modification time and SHA-256.
+See [choosing a file](setup/README.md#choose-the-upload-file) for verification and rollback.
 
 ## What It Provides
 

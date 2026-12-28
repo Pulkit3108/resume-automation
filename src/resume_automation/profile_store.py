@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from resume_automation.config import (
     write_config,
 )
 from resume_automation.paths import AppPaths, ProfilePaths
+from resume_automation.resume_file import read_resume
 
 PROFILE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 
@@ -71,6 +73,7 @@ def create_profile(
     username: str,
     resume_source: Path,
     provider: str = "naukri",
+    link: bool = False,
 ) -> tuple[AppConfig, ProfilePaths]:
     normalized = validate_profile_name(name)
     profile_paths = paths.profile(normalized)
@@ -80,12 +83,15 @@ def create_profile(
         raise ConfigurationError("portal username is required")
 
     profile_paths.ensure_runtime_dirs()
-    managed_resume = import_resume(profile_paths, resume_source)
+    selected = (
+        link_source(paths, resume_source, AppConfig.max_resume_mb)
+        if link else import_resume(profile_paths, resume_source)
+    )
     config = AppConfig(
         profile_name=normalized,
         provider=provider,
         username=username.strip(),
-        resume_path=managed_resume,
+        resume_path=selected,
     )
     config.validate(require_resume=True)
     write_config(config, profile_paths.config_file)
@@ -125,6 +131,19 @@ def remove_profile(paths: AppPaths, name: str) -> ProfilePaths:
     return profile_paths
 
 
+def link_source(paths: AppPaths, source: Path, max_mb: int) -> Path:
+    source = source.expanduser().absolute()
+    resolved = source.resolve()
+    if any(resolved.is_relative_to(d.resolve()) for d in (paths.data_dir, paths.config_dir)):
+        raise ConfigurationError("link a file outside automation storage; use select for copies")
+    read_resume(source, max_mb)
+    return source
+
+
+def is_managed(config: AppConfig, paths: ProfilePaths) -> bool:
+    return config.resume_path.parent.resolve() == paths.resumes.resolve()
+
+
 def import_resume(
     profile_paths: ProfilePaths,
     source: Path,
@@ -133,14 +152,7 @@ def import_resume(
     max_resume_mb: int = 5,
 ) -> Path:
     source = source.expanduser().resolve()
-    if not source.is_file():
-        raise ConfigurationError(f"resume file does not exist: {source}")
-    if source.suffix.lower() not in ALLOWED_RESUME_SUFFIXES:
-        raise ConfigurationError("resume must end in .pdf, .doc, or .docx")
-    if source.stat().st_size == 0:
-        raise ConfigurationError("resume file is empty")
-    if source.stat().st_size > max_resume_mb * 1024 * 1024:
-        raise ConfigurationError(f"resume exceeds configured limit of {max_resume_mb} MB")
+    resume = read_resume(source, max_resume_mb)
 
     profile_paths.resumes.mkdir(parents=True, exist_ok=True)
     destination = profile_paths.resumes / source.name
@@ -148,7 +160,13 @@ def import_resume(
         raise ConfigurationError(
             f"resume already exists: {source.name}; use --replace to overwrite it"
         )
-    shutil.copy2(source, destination)
+    try:
+        with tempfile.TemporaryDirectory(dir=profile_paths.resumes) as directory:
+            staged = Path(directory) / source.name
+            staged.write_bytes(resume.content)
+            staged.replace(destination)
+    except OSError as exc:
+        raise ConfigurationError("could not save the managed résumé") from exc
     return destination
 
 

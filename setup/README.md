@@ -16,7 +16,8 @@ resume-auto profile create personal --provider naukri --username you@example.com
 
 On Windows, use a quoted path such as `"C:\Users\you\Documents\resume.pdf"`. The password is
 collected through a hidden prompt and stored in the OS keyring. The résumé is copied into managed
-profile storage. The first profile automatically becomes the default; do not run `profile default`
+profile storage by default. Add `--link` to use the original file in place instead.
+The first profile automatically becomes the default. Do not run `profile default`
 unless you later create additional profiles.
 
 Expected result:
@@ -26,6 +27,32 @@ Profile created: personal
 Default profile: personal
 Next: resume-auto doctor --profile personal
 ```
+
+## Choose The Upload File
+
+A managed copy is independent of its original. Replacing the original leaves the copy
+unchanged. To follow a file in place on an existing profile, use this PowerShell example
+with your actual file path. No login, upload or schedule change occurs during linking.
+
+```powershell
+$file = "$HOME\Documents\Resume.pdf"
+Get-FileHash -Algorithm SHA256 -LiteralPath $file
+resume-auto resume link "$file" --profile personal
+resume-auto profile show personal
+resume-auto resume list --profile personal
+```
+
+Confirm that the source is linked and the path and SHA-256 match. Keep this file in a
+trusted folder accessible to the scheduled user. Each run reads a fresh snapshot. Changes
+after that read take effect on the next run. If you rename or move the file, link it again.
+A missing, unreadable or invalid selection stops the upload without using an older copy.
+Keep cloud-synced files available offline. Anyone who can replace the linked file can change
+what the job uploads.
+
+To switch back, run `resume-auto resume select Resume.pdf --profile personal` using a managed
+filename from the list. To refresh a managed copy explicitly, use
+`resume-auto resume add "/path/to/Resume.pdf" --replace --select --profile personal`.
+Removing the profile leaves an external linked file intact.
 
 ## Step 2: Check Readiness
 
@@ -165,7 +192,13 @@ resume-auto schedule install --profile personal
 
 ```text
 resume-auto history --profile personal --days 30
+resume-auto history --profile personal --days 7 --files
 ```
+
+With `--files`, compare the local SHA-256 for each run with your intended file. The digest
+identifies the bytes selected locally, including on dry runs. A portal confirmation does
+not verify the bytes of a later download. Older entries and runs without a snapshot show
+`unavailable`. Skipped schedule checks have no file and are omitted from this view.
 
 This read-only command uses local calendar dates and the profile's current log plus up to
 five rotations. The default is 30 days including today. Days without retained entries are

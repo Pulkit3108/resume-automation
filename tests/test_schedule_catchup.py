@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import tempfile
 import time
@@ -141,6 +142,26 @@ class ScheduleCatchupTests(unittest.TestCase):
                 provider_factory=lambda *a, **kw: provider,
             )
         return result, browser, provider
+
+    def test_schedule_rereads_source_and_hashes_exact_snapshot(self):
+        path = self.config.resume_path
+        provider = MagicMock()
+        provider.open_profile.side_effect = lambda: path.write_bytes(b"%PDF-next")
+        result, _, _ = self._execute("2026-11-16T10:00", provider=provider)
+        sent = provider.upload_resume.call_args.args[0]
+        self.assertEqual(sent.content, b"%PDF-test")
+        self.assertEqual(result.resume_sha256, hashlib.sha256(sent.content).hexdigest())
+        result, _, provider = self._execute("2026-11-17T10:00")
+        self.assertEqual(provider.upload_resume.call_args.args[0].content, b"%PDF-next")
+        self.assertEqual(result.resume_sha256, hashlib.sha256(b"%PDF-next").hexdigest())
+        self.assertIn(result.resume_sha256, self.paths.last_result.read_text())
+
+    def test_missing_file_cannot_launch_browser_or_fall_back(self):
+        self.config.resume_path.unlink()
+        result, browser, provider = self._execute("2026-11-16T10:00")
+        self.assertEqual(result.outcome, Outcome.CONFIG_ERROR)
+        browser.assert_not_called()
+        provider.upload_resume.assert_not_called()
 
     def test_workflow_claims_before_browser_and_skips_duplicate_without_overwriting_result(self):
         result, _, provider = self._execute("2026-11-16T10:00")

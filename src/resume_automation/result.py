@@ -48,6 +48,7 @@ class RunResult:
     message: str
     timestamp_utc: str
     artifact_dir: str | None = None
+    resume_sha256: str | None = None
 
     @classmethod
     def create(

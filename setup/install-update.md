@@ -37,6 +37,10 @@ resume-auto schedule install --profile personal
 
 The install replaces an existing native job in place; removal is not required first.
 
+Version 0.2.8 supports [linking a résumé in place](README.md#choose-the-upload-file).
+The upgrade preserves the active selection. To follow changes to the original document,
+link it once and confirm its SHA-256 before the next scheduled upload.
+
 Version 0.2.6 adds one catch-up attempt for missed schedule times. Reinstall the native schedule
 after upgrading to enable its startup triggers and checkpoint. Existing unchanged rules retain
 their checkpoint on later reinstalls. The first 0.2.6 installation begins tracking at that time;

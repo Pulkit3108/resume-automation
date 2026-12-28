@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import shutil
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from resume_automation.providers.base import (
     UploadVerificationError,
 )
 from resume_automation.result import Outcome, RunResult
+from resume_automation.resume_file import ResumeFile, read_resume
 from resume_automation.run_lock import AlreadyRunningError, RunLock
 from resume_automation.scheduling.base import SchedulerError
 from resume_automation.scheduling.checkpoint import claim_due_run
@@ -44,14 +46,15 @@ def execute(
         result.write(paths.last_result)
         log = LOGGER.info if result.exit_code == 0 else LOGGER.warning
         log(
-            "automation run completed outcome=%s dry_run=%s scheduled=%s message=%s",
-            result.outcome, dry_run, scheduled, result.message,
+            "automation run completed outcome=%s dry_run=%s scheduled=%s "
+            "resume_sha256=%s message=%s",
+            result.outcome, dry_run, scheduled, result.resume_sha256 or "-", result.message,
         )
         send_notification(config.notification, result)
         return result
 
     try:
-        config.validate(require_resume=True)
+        config.validate(require_resume=False)
     except ConfigurationError as error:
         return finish(RunResult.create(Outcome.CONFIG_ERROR, str(error)))
 
@@ -75,21 +78,27 @@ def execute(
                     )
                     LOGGER.info("scheduled run skipped: %s", result.message)
                     return result
+            try:
+                resume = read_resume(config.resume_path, config.max_resume_mb)
+            except ConfigurationError as error:
+                return finish(RunResult.create(Outcome.CONFIG_ERROR, str(error)))
             result = _execute_locked(
                 config,
+                resume,
                 paths,
                 dry_run=dry_run,
                 headed=headed,
                 browser_factory=browser_factory,
                 provider_factory=provider_factory,
             )
-            return finish(result)
+            return finish(replace(result, resume_sha256=resume.sha256))
     except AlreadyRunningError:
         return finish(RunResult.create(Outcome.ALREADY_RUNNING, "another automation run is active"))
 
 
 def _execute_locked(
     config: AppConfig,
+    resume: ResumeFile,
     paths: AppPaths | ProfilePaths,
     *,
     dry_run: bool,
@@ -120,7 +129,7 @@ def _execute_locked(
                         "dry run succeeded; resume upload control is available",
                     )
 
-                provider.upload_resume(config.resume_path.expanduser())
+                provider.upload_resume(resume)
                 return RunResult.create(Outcome.SUCCESS, "resume upload confirmed by the portal")
             except Exception:
                 artifact_dir = _new_artifact_dir(paths.artifacts)

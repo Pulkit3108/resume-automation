@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import unittest
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from resume_automation.providers.base import (
@@ -24,6 +23,7 @@ from resume_automation.providers.naukri import (
     USERNAME_SELECTOR,
     NaukriProvider,
 )
+from resume_automation.resume_file import ResumeFile
 
 
 class NaukriProviderTests(unittest.TestCase):
@@ -214,9 +214,11 @@ class NaukriProviderTests(unittest.TestCase):
             patch.object(site, "inspect_resume_section"),
             self.assertRaises(UploadVerificationError),
         ):
-            site.upload_resume(Path("resume.pdf"))
+            site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
 
-        resume.set_input_files.assert_called_once_with("resume.pdf")
+        resume.set_input_files.assert_called_once_with(
+            {"name": "resume.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-example"}
+        )
 
     def test_success_message_proves_upload_success(self) -> None:
         page = MagicMock()
@@ -237,10 +239,12 @@ class NaukriProviderTests(unittest.TestCase):
         site = NaukriProvider(page, timeout_seconds=10)
 
         with patch.object(site, "inspect_resume_section"):
-            evidence = site.upload_resume(Path("resume.pdf"))
+            evidence = site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
 
         self.assertEqual("Resume uploaded successfully", evidence)
-        resume.set_input_files.assert_called_once_with("resume.pdf")
+        resume.set_input_files.assert_called_once_with(
+            {"name": "resume.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-example"}
+        )
         page.wait_for_timeout.assert_not_called()
 
     def test_changed_update_text_proves_upload_without_sequential_waits(self) -> None:
@@ -263,7 +267,7 @@ class NaukriProviderTests(unittest.TestCase):
         site = NaukriProvider(page, timeout_seconds=10)
 
         with patch.object(site, "inspect_resume_section"):
-            evidence = site.upload_resume(Path("resume.pdf"))
+            evidence = site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
 
         self.assertEqual("Updated just now", evidence)
         page.wait_for_timeout.assert_not_called()
@@ -289,7 +293,7 @@ class NaukriProviderTests(unittest.TestCase):
             patch.object(site, "wait_for_auth_state", return_value=AuthState.AUTHENTICATED),
             self.assertRaises(ProfileNotReadyError),
         ):
-            site.upload_resume(Path("resume.pdf"))
+            site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
         page.goto.assert_called_once()
         control.set_input_files.assert_not_called()
 
@@ -309,7 +313,7 @@ class NaukriProviderTests(unittest.TestCase):
             patch("resume_automation.providers.naukri.time.monotonic", side_effect=[0, 2]),
             self.assertRaises(UploadVerificationError),
         ):
-            site.upload_resume(Path("resume.pdf"))
+            site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
         control.set_input_files.assert_called_once()
 
     def test_pending_file_request_cannot_be_overridden_by_a_toast(self) -> None:
@@ -329,7 +333,7 @@ class NaukriProviderTests(unittest.TestCase):
             patch.object(site, "inspect_resume_section"),
             self.assertRaises(UploadVerificationError),
         ):
-            site.upload_resume(Path("resume.pdf"))
+            site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
         control.set_input_files.assert_called_once()
 
     def test_interrupted_selection_never_retries(self) -> None:
@@ -342,7 +346,7 @@ class NaukriProviderTests(unittest.TestCase):
             patch.object(site, "inspect_resume_section"),
             self.assertRaises(UploadVerificationError),
         ):
-            site.upload_resume(Path("resume.pdf"))
+            site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
         control.set_input_files.assert_called_once()
         page.goto.assert_not_called()
         self.assertEqual(page.remove_listener.call_count, 2)
@@ -393,9 +397,9 @@ class NaukriProviderTests(unittest.TestCase):
                 with patch.object(site, "inspect_resume_section"):
                     if expected:
                         with self.assertRaises(expected):
-                            site.upload_resume(Path("resume.pdf"))
+                            site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
                     else:
-                        result = site.upload_resume(Path("resume.pdf"))
+                        result = site.upload_resume(ResumeFile("resume.pdf", b"%PDF-example", 0))
                         self.assertIn("matched", result)
                 control.set_input_files.assert_called_once()
                 self.assertEqual(page.remove_listener.call_count, 2)

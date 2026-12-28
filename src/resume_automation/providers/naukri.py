@@ -4,7 +4,6 @@ import logging
 import re
 import time
 from contextlib import suppress
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -16,6 +15,7 @@ from resume_automation.providers.base import (
     UploadRejectedError,
     UploadVerificationError,
 )
+from resume_automation.resume_file import ResumeFile
 
 LOGGER = logging.getLogger(__name__)
 
@@ -254,7 +254,7 @@ class NaukriProvider:
             return text
         return "resume upload control is available"
 
-    def upload_resume(self, resume_path: Path) -> str:
+    def upload_resume(self, resume: ResumeFile) -> str:
         if not self._ready:
             self.inspect_resume_section()
         self._ready = False
@@ -270,7 +270,9 @@ class NaukriProvider:
         self.page.on("request", evidence.started)
         self.page.on("requestfinished", evidence.completed)
         try:
-            resume_input.set_input_files(str(resume_path))
+            resume_input.set_input_files(
+                {"name": resume.name, "mimeType": resume.mime_type, "buffer": resume.content}
+            )
             deadline = time.monotonic() + self.timeout_ms / 1000
             while True:
                 if evidence.confirmed():

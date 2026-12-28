@@ -9,6 +9,7 @@ from resume_automation.config import AppConfig
 from resume_automation.paths import AppPaths
 from resume_automation.providers.base import PortalAccessDenied
 from resume_automation.result import Outcome
+from resume_automation.resume_file import ResumeFile
 from resume_automation.workflow import execute
 
 
@@ -39,9 +40,9 @@ class FakeSite:
     def inspect_resume_section(self) -> str:
         return "resume section available"
 
-    def upload_resume(self, resume_path: Path) -> str:
+    def upload_resume(self, resume: ResumeFile) -> str:
         type(self).upload_called = True
-        return resume_path.name
+        return resume.name
 
 
 class AccessDeniedSite(FakeSite):
