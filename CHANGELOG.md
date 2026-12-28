@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-28
+
+### Documentation and discovery
+
+- Clarify Naukri support, link the PyPI listing to the setup guide and add status badges.
+- Consolidate installation and upgrades, correct Linux catch-up guidance and check
+  Markdown syntax and internal documentation links in CI.
+- No runtime changes or migration required.
+
+### Upgrade to 0.4.3
+
+For PyPI installations use `pipx upgrade resume-automation`. For a pinned GitHub wheel:
+
+```text
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.3/resume_automation-0.4.3-py3-none-any.whl"
+```
+
+[Verify your installation and refresh existing schedules](https://github.com/Pulkit3108/resume-automation/blob/v0.4.3/setup/install-update.md#verify-and-refresh-scheduled-profiles).
+
 ## [0.4.2] - 2026-12-28
 
 ### Python package distribution

@@ -38,17 +38,9 @@ Close and reopen the terminal once so the updated `PATH` is loaded.
 
 ## Install Resume Automation
 
-For [PyPI installation](install-update.md#install-from-pypi), use `pipx install resume-automation`.
-The following example pins the GitHub wheel instead.
-
-For a different release or an existing installation see the [upgrade guide](install-update.md).
-
-```bash
-pipx install "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.2/resume_automation-0.4.2-py3-none-any.whl"
-resume-auto --version
-```
-
-Continue with the shared [profile and usage workflow](README.md).
+Once `pipx` is on your PATH, [install from PyPI](install-update.md#install-from-pypi)
+and [create your profile](README.md#step-1-create-a-profile). For an existing installation,
+follow the [upgrade guide](install-update.md#upgrade-to-the-latest-stable-release).
 
 ## macOS Scheduling
 
@@ -59,10 +51,7 @@ Continue with the shared [profile and usage workflow](README.md).
 ```
 
 The signed-in GUI session owns the job. Scheduler stdout and stderr go to the profile log directory.
-A locked screen or inactive display is supported. Missed events are covered by one catch-up
-attempt after login or timer activation, without replaying every missed time. Reinstall the
-schedule after upgrading to version 0.2.6. See the shared
-[catch-up policy](README.md#step-7-verify-the-installed-schedule) for failure and checkpoint rules.
+The agent checks for [missed runs](README.md#step-7-verify-the-installed-schedule) at login.
 
 ## Linux Scheduling
 
@@ -73,8 +62,9 @@ schedule after upgrading to version 0.2.6. See the shared
 ~/.config/systemd/user/resume-automation-<profile>.timer
 ```
 
-The non-catch-up timer is enabled immediately. A graphical signed-in session is normally required
-for Secret Service and the dedicated browser profile.
+Installation enables a persistent timer immediately. It also checks for
+[missed runs](README.md#step-7-verify-the-installed-schedule) 30 seconds after activation.
+A graphical sign-in is normally required for Secret Service and the browser profile.
 
 ## Browser Choice
 
@@ -97,5 +87,3 @@ container and distribution requirements vary.
   `doctor`.
 - Scheduled run fails: inspect compact status and the profile log before requesting native verbose
   diagnostics.
-
-See [install, update, and uninstall](install-update.md) for lifecycle commands.

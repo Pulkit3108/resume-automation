@@ -61,9 +61,6 @@ if __name__ == "__main__":
         url = f"{RELEASES}/download/v{__version__}/{wheel}"
         if url not in notes:
             raise ValueError("missing current wheel URL in release notes")
-        for guide in ("windows.md", "macos-linux.md", "install-update.md"):
-            if url not in (Path("setup") / guide).read_text(encoding="utf-8"):
-                raise ValueError(f"missing current wheel URL in {guide}")
         if args.wheel:
             check_wheel_license(args.wheel)
         print(notes)

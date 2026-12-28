@@ -1,12 +1,7 @@
 # First-Time Setup And Usage
 
-Install the global `resume-auto` command first:
-
-- [Windows installation](windows.md)
-- [macOS and Linux installation](macos-linux.md)
-
-Then complete the required steps below in order. Each successful command prints the next command.
-No virtual-environment activation is required.
+Start with the [installation guide](install-update.md). The examples use the profile name
+`personal`. Substitute your own name and file path throughout.
 
 ## Step 1: Create A Profile
 
@@ -20,13 +15,7 @@ profile storage by default. Add `--link` to use the original file in place inste
 The first profile automatically becomes the default. Do not run `profile default`
 unless you later create additional profiles.
 
-Expected result:
-
-```text
-Profile created: personal
-Default profile: personal
-Next: resume-auto doctor --profile personal
-```
+Check the displayed source, path and fingerprint before continuing.
 
 ## Choose The Upload File
 
@@ -95,25 +84,28 @@ Continue only after `SUCCESS`.
 
 ## Step 6: Configure And Install Scheduling
 
-Saving rules does not activate scheduling. Both commands are required:
+Set the daily times first, using a 24-hour local clock. This example runs at 09:00 and 18:00.
 
 ```text
-# Save rules: every day at 09:00 and 18:00
 resume-auto schedule set --profile personal --times 09:00,18:00
-
-# Install or replace the native scheduler job
-resume-auto schedule install --profile personal
 ```
 
-Enter `y` at the installation confirmation. Times use the local 24-hour `HH:MM` clock. To add a
-separate selected-day rule before installation:
+Optionally add a second rule before installation. The example adds a 13:30 run on
+Monday, Wednesday and Friday.
 
 ```text
 resume-auto schedule add --profile personal --days MON,WED,FRI --times 13:30
 ```
 
-Rules may use any combination of `MON,TUE,WED,THU,FRI,SAT,SUN`. Overlapping occurrences are
+Use any combination of `MON,TUE,WED,THU,FRI,SAT,SUN`. Overlapping occurrences are
 rejected. A profile supports up to 47 calendar triggers, plus one Windows logon trigger.
+
+Install the saved rules to activate them. Review the schedule and enter `y` to confirm.
+Repeat this step after changing rules.
+
+```text
+resume-auto schedule install --profile personal
+```
 
 ## Step 7: Verify The Installed Schedule
 
@@ -121,8 +113,7 @@ rejected. A profile supports up to 47 calendar triggers, plus one Windows logon 
 resume-auto schedule show --profile personal
 ```
 
-The compact output should show the profile, saved rules, native task/job, `Ready` or equivalent
-status, and next run. Use `--verbose` only for native scheduler troubleshooting.
+Check the saved rules and native job status. For scheduler diagnostics, add `--verbose` to the command above.
 
 Setup is complete. The installed job survives terminal closure and reboot. Remain signed into the
 same OS account before a scheduled time; a locked screen or inactive display is supported. Times
@@ -132,8 +123,7 @@ normally at `13:00`. A week offline still produces only one catch-up attempt. Wi
 checks and Linux timer activation checks have a 30-second startup delay; native scheduling may
 introduce additional delay.
 
-Tracking begins when the schedule is first installed with version 0.2.6 or later; it does not
-invent a backlog from before installation. Reinstalling unchanged rules preserves progress.
+Tracking begins at installation. Reinstalling unchanged rules preserves progress.
 Installing changed rules starts a new baseline. A skipped duplicate reports `NOT_DUE` without
 opening the browser or replacing the last upload result.
 
@@ -154,20 +144,13 @@ resume-auto profile edit personal --username new-login@example.com
 # Replace the password through a hidden prompt
 resume-auto credentials update --profile personal
 
-# Import and select a new résumé
-resume-auto resume add /absolute/path/new-resume.pdf --profile personal --select
-
-# Inspect the sanitized profile summary
-resume-auto profile show personal
-
 # Choose browser execution mode
 resume-auto profile edit personal --background
 resume-auto profile edit personal --headed
 resume-auto profile edit personal --headless
 ```
 
-Use `resume list`, `resume select`, and `resume remove` to manage inactive copies. Passwords are
-never accepted as command arguments.
+To change your résumé, [choose the upload file](#choose-the-upload-file). Use `resume remove` for inactive managed copies.
 
 ## Later: Manage Scheduling
 
@@ -175,18 +158,12 @@ never accepted as command arguments.
 # Show saved rules
 resume-auto schedule list --profile personal
 
-# Show compact or native status
-resume-auto schedule show --profile personal
-resume-auto schedule show --profile personal --verbose
-
 # Remove future scheduled runs but retain profile and rules
 resume-auto schedule remove --profile personal
-
-# Install retained rules again
-resume-auto schedule install --profile personal
 ```
 
-`schedule run-now` performs a real upload and should be used only as an intentional write.
+To reactivate the schedule, [install the saved rules](#step-6-configure-and-install-scheduling)
+and [check the scheduler status](#step-7-verify-the-installed-schedule).
 
 ## Check Upload History
 

@@ -33,7 +33,7 @@ pytest
 python -m unittest discover -s tests -v
 python -m pip check
 python -m scripts.check_release
-npx --yes markdownlint-cli2 README.md CHANGELOG.md DESIGN.md CONTRIBUTING.md setup/*.md
+npx --yes markdownlint-cli2@0.25.0 "*.md" "setup/*.md"
 ```
 
 Default tests use test doubles and must not contact live job portals, browsers, keyrings, native
@@ -52,8 +52,9 @@ dynamically. Bump it for every user-facing release.
    `## [X.Y.Z] - YYYY-MM-DD` below the empty Unreleased section. Include upgrade steps,
    compatibility and any actions needed for existing schedules.
 3. Run the validation commands and `python -m scripts.check_release --tag vX.Y.Z`.
-   Refresh the pinned installation examples in the three setup guides and check the
-   wheel URL in the upgrade notes. Review the printed notes. Publish the reviewed commit to main and wait for checks.
+   Keep the version-specific wheel URL in the release notes. Run the Markdown lint
+   command with Node.js 22 or newer. The test suite checks internal links and headings.
+   Publish the reviewed commit to main and wait for checks.
 4. With release approval, create an annotated tag on the verified main commit and push
    just that tag. For example, substitute the intended version and verified commit below.
 

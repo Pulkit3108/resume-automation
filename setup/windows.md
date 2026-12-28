@@ -32,20 +32,9 @@ and does not apply to Windows PowerShell; reopening PowerShell is the correct ac
 
 ## Install Resume Automation
 
-For [PyPI installation](install-update.md#install-from-pypi), use `pipx install resume-automation`.
-The following example pins the GitHub wheel instead.
-
-For a different release or an existing installation see the [upgrade guide](install-update.md).
-
-```powershell
-pipx install "https://github.com/Pulkit3108/resume-automation/releases/download/v0.4.2/resume_automation-0.4.2-py3-none-any.whl"
-resume-auto --version
-```
-
-`pipx` owns the isolated environment and exposes `resume-auto` globally. Do not create or activate a
-repository `.venv` for ordinary use.
-
-Continue with the shared [profile and usage workflow](README.md).
+Once `pipx` is on your PATH, [install from PyPI](install-update.md#install-from-pypi)
+and [create your profile](README.md#step-1-create-a-profile). For an existing installation,
+follow the [upgrade guide](install-update.md#upgrade-to-the-latest-stable-release).
 
 ## Windows Scheduler Behavior
 
@@ -53,27 +42,18 @@ The task is named `ResumeAutomation-<profile>` and runs as the current interacti
 privilege. It supports multiple daily or selected-weekday triggers, ignores overlapping instances,
 may wake the computer when enabled and supported, and stops after 30 minutes.
 
-The account must be signed in. Locking the screen or turning off the display is supported.
-Missed times are covered by one catch-up attempt after login, not one upload per missed time.
-The current-user logon trigger waits 30 seconds; the scheduler may introduce further delays.
-Repeated startup/calendar triggers do not repeat an already handled occurrence. Reinstall the
-schedule after upgrading to version 0.2.6 to enable this behavior. See the shared
-[catch-up policy](README.md#step-7-verify-the-installed-schedule) for failure and checkpoint rules.
-Compact status is available through `schedule show`; use `schedule show --verbose` only for native
-diagnostics.
+The logon trigger waits 30 seconds. See the [shared scheduling and catch-up rules](README.md#step-7-verify-the-installed-schedule)
+for sign-in requirements, skipped runs and recovery.
 
 The default `background` browser mode runs regular rendered Chrome outside the visible desktop and
 marks its window as a Windows tool window so it does not remain in the taskbar. The scheduled task
 uses `pythonw.exe`, and Playwright's driver subprocess is created without a console window. Use
 `resume-auto profile edit personal --headed` for visual diagnosis or `--headless` only when the
-configured portal accepts true headless browsing. Reinstall the schedule after upgrading from a
-version earlier than 0.2.4 so its action changes from `python.exe` to `pythonw.exe`.
+configured portal accepts true headless browsing.
 
 ## Troubleshooting
 
 - `pipx` is not recognized after `ensurepath`: close every terminal window and open a new one.
-- `ensurepath` mentions `source ~/.bashrc`: ignore that Unix-only suggestion on Windows and reopen
-  PowerShell.
 - `python` resolves to MSYS2/Cygwin/WSL: install native Windows Python and retry with that
   interpreter.
 - Chrome launch fails: install the configured browser channel or explicitly select managed
@@ -84,5 +64,3 @@ version earlier than 0.2.4 so its action changes from `python.exe` to `pythonw.e
   `schedule run-now` only when another real upload is intended.
 - `ACCESS_DENIED`: inspect the retained screenshot and trace. Do not confuse a portal denial page
   with a changed résumé selector.
-
-See [install, update, and uninstall](install-update.md) for lifecycle commands.

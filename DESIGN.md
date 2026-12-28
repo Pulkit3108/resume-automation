@@ -71,7 +71,9 @@ close browser context and release lock
 | `providers/naukri.py` | Naukri URLs, selectors, authentication classification, and upload evidence |
 | `workflow.py` | Locked dry-run/upload state machine and stable results |
 | `run_lock.py` | Per-profile operating-system file lock |
-| `history.py` | Read-only daily counts from retained profile logs |
+| `resume_file.py` | Bounded file snapshots and SHA-256 fingerprints |
+| `history.py` | Daily counts and file fingerprints from retained profile logs |
+| `updates.py` | On-demand release lookup, wheel URL validation and update alerts |
 | `result.py` | Stable outcomes, exit codes, and atomic result persistence |
 | `notifications.py` | Optional best-effort sanitized notification delivery |
 | `scheduling/base.py` | Shared native scheduler contract and errors |
@@ -235,45 +237,6 @@ Stable outcomes are:
 Each result contains a UTC timestamp, sanitized message, optional private artifact path, and stable
 exit code. Logs record outcome categories and exception types without credentials, cookies, résumé
 contents, or full page bodies.
-
-## Repository Layout
-
-```text
-  resume-automation/
-  DESIGN.md
-  README.md
-  config.example.toml
-  pyproject.toml
-  setup/
-    README.md
-    windows.md
-    macos-linux.md
-  CONTRIBUTING.md
-  src/resume_automation/
-    browser_session.py
-    cli.py
-    config.py
-    credentials.py
-    notifications.py
-    paths.py
-    profile_cli.py
-    profile_store.py
-    schedule_cli.py
-    history.py
-    result.py
-    run_lock.py
-    workflow.py
-    providers/
-      base.py
-      naukri.py
-    scheduling/
-      base.py
-      windows.py
-      macos.py
-      linux.py
-  tests/
-    test_schedule_cli.py
-```
 
 ## Official References
 
