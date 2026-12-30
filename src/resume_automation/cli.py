@@ -6,7 +6,6 @@ import logging
 import logging.handlers
 import shutil
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 
 from resume_automation import __version__
@@ -18,7 +17,12 @@ from resume_automation.paths import AppPaths, ProfilePaths, get_app_paths
 from resume_automation.profile_cli import add_management_parsers, handle_management_command
 from resume_automation.profile_store import is_managed, resolve_profile_name
 from resume_automation.providers import create_provider
-from resume_automation.providers.base import AuthState
+from resume_automation.providers.base import (
+    AuthenticationRequired,
+    AuthState,
+    PortalAccessDenied,
+    SiteContractError,
+)
 from resume_automation.result import Outcome
 from resume_automation.resume_file import read_resume
 from resume_automation.run_lock import AlreadyRunningError, RunLock
@@ -250,6 +254,7 @@ def _login(
             paths.browser_profile,
             browser_channel=config.browser_channel,
             browser_mode="headed",
+            trace=False,
             timeout_seconds=config.timeout_seconds,
         ) as session:
             provider = create_provider(
@@ -312,14 +317,12 @@ def _login(
                             "inspect the browser and local log."
                         )
                         print(f"Log: {paths.logs / 'resume-auto.log'}")
-                        _capture_login_failure(session, paths)
                         return 3
                 else:
                     LOGGER.warning("login fields were not identified for profile %s", profile_name)
                     print(
                         "The login fields were not identified; the site contract may have changed."
                     )
-                    _capture_login_failure(session, paths)
                     return 3
             elif initial_state == AuthState.CHALLENGE_REQUIRED:
                 print("Complete CAPTCHA or MFA manually in the browser.")
@@ -334,7 +337,6 @@ def _login(
             else:
                 LOGGER.warning("initial login page was not identified for profile %s", profile_name)
                 print("Could not identify the portal login page; stopping safely.")
-                _capture_login_failure(session, paths)
                 return 3
             if session.page.is_closed():
                 print(
@@ -345,6 +347,8 @@ def _login(
             try:
                 provider.open_profile()
                 state = provider.wait_for_auth_state()
+            except (AuthenticationRequired, PortalAccessDenied, SiteContractError):
+                state = AuthState.UNKNOWN
             except Exception as error:
                 if type(error).__name__ == "TargetClosedError":
                     print(
@@ -373,20 +377,9 @@ def _print_login_success(profile_name: str, *, already_authenticated: bool = Fal
 
 def _print_run_guidance(outcome: Outcome, profile_name: str) -> None:
     if outcome == Outcome.DRY_RUN_SUCCESS:
-        print(f"Next: resume-auto run --profile {profile_name} --headed")
+        print(f"To upload for real: resume-auto run --profile {profile_name} --headed")
     elif outcome == Outcome.SUCCESS:
-        print(
-            "Next: resume-auto schedule set "
-            f"--profile {profile_name} --times 09:00,18:00"
-        )
-
-
-def _capture_login_failure(session: BrowserSession, paths: ProfilePaths) -> None:
-    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    artifact_dir = paths.artifacts / f"login-{timestamp}"
-    session.capture_failure(artifact_dir)
-    print(f"Artifacts: {artifact_dir}")
-    print(f"Log: {paths.logs / 'resume-auto.log'}")
+        print(f"Review schedule: resume-auto schedule show --profile {profile_name}")
 
 
 def _configure_logging(paths: AppPaths | ProfilePaths, *, verbose: bool) -> None:

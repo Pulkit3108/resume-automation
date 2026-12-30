@@ -51,7 +51,7 @@ follow the [upgrade guide](install-update.md#upgrade-to-the-latest-stable-releas
 ```
 
 The signed-in GUI session owns the job. Scheduler stdout and stderr go to the profile log directory.
-The agent checks for [missed runs](README.md#step-7-verify-the-installed-schedule) at login.
+By default, the agent checks for [missed runs](README.md#step-7-verify-the-installed-schedule) at login.
 
 ## Linux Scheduling
 
@@ -62,7 +62,7 @@ The agent checks for [missed runs](README.md#step-7-verify-the-installed-schedul
 ~/.config/systemd/user/resume-automation-<profile>.timer
 ```
 
-Installation enables a persistent timer immediately. It also checks for
+By default, installation enables a persistent timer immediately. It also checks for
 [missed runs](README.md#step-7-verify-the-installed-schedule) 30 seconds after activation.
 A graphical sign-in is normally required for Secret Service and the browser profile.
 

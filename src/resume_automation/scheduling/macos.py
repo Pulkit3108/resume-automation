@@ -37,7 +37,7 @@ class MacOSScheduler:
         payload = {
             "Label": self.label,
             "ProgramArguments": [
-                str(python_executable.resolve()),
+                str(python_executable.absolute()),
                 "-m",
                 "resume_automation",
                 "run",
@@ -47,7 +47,7 @@ class MacOSScheduler:
             ],
             "WorkingDirectory": str(working_directory.resolve()),
             "StartCalendarInterval": _calendar_intervals(schedule),
-            "RunAtLoad": True,
+            "RunAtLoad": schedule.catch_up,
             "StandardOutPath": str(logs / "scheduler.stdout.log"),
             "StandardErrorPath": str(logs / "scheduler.stderr.log"),
             "ProcessType": "Background",

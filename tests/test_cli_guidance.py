@@ -15,7 +15,7 @@ class CliGuidanceTests(unittest.TestCase):
             _print_run_guidance(Outcome.DRY_RUN_SUCCESS, "personal")
 
         self.assertEqual(
-            "Next: resume-auto run --profile personal --headed\n",
+            "To upload for real: resume-auto run --profile personal --headed\n",
             output.getvalue(),
         )
 
@@ -25,7 +25,7 @@ class CliGuidanceTests(unittest.TestCase):
             _print_run_guidance(Outcome.SUCCESS, "personal")
 
         self.assertEqual(
-            "Next: resume-auto schedule set --profile personal --times 09:00,18:00\n",
+            "Review schedule: resume-auto schedule show --profile personal\n",
             output.getvalue(),
         )
 

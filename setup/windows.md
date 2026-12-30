@@ -42,7 +42,7 @@ The task is named `ResumeAutomation-<profile>` and runs as the current interacti
 privilege. It supports multiple daily or selected-weekday triggers, ignores overlapping instances,
 may wake the computer when enabled and supported, and stops after 30 minutes.
 
-The logon trigger waits 30 seconds. See the [shared scheduling and catch-up rules](README.md#step-7-verify-the-installed-schedule)
+With catch-up enabled, the logon trigger waits 30 seconds. See the [shared scheduling and catch-up rules](README.md#step-7-verify-the-installed-schedule)
 for sign-in requirements, skipped runs and recovery.
 
 The default `background` browser mode runs regular rendered Chrome outside the visible desktop and

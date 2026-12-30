@@ -7,6 +7,10 @@ from resume_automation.providers.base import PortalProvider
 
 
 def create_provider(name: str, page: Any, *, timeout_seconds: int) -> PortalProvider:
+    if name == "instahyre":
+        from resume_automation.providers.instahyre import InstahyreProvider
+
+        return InstahyreProvider(page, timeout_seconds=timeout_seconds)
     if name == "naukri":
         from resume_automation.providers.naukri import NaukriProvider
 

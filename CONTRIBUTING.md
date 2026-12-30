@@ -39,6 +39,10 @@ npx --yes markdownlint-cli2@0.25.0 "*.md" "setup/*.md"
 Default tests use test doubles and must not contact live job portals, browsers, keyrings, native
 schedulers, notifications, or user data.
 
+For the optional offline Instahyre test, set `RESUME_AUTO_TEST_BROWSER=1` and run
+`python -m pytest tests/test_instahyre_browser.py`. This opens local Chrome with a
+temporary profile and synthetic pages. No portal account or real résumé is needed.
+
 The application version has one source in `resume_automation.__version__`; setuptools reads it
 dynamically. Bump it for every user-facing release.
 

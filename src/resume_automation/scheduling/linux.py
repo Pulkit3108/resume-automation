@@ -49,7 +49,7 @@ class LinuxScheduler:
                 "Type=oneshot",
                 f"WorkingDirectory={_quote(working_directory.resolve())}",
                 (
-                    f"ExecStart={_quote(python_executable.resolve())} "
+                    f"ExecStart={_quote(python_executable.absolute())} "
                     f"-m resume_automation run --profile {profile_name} --scheduled"
                 ),
                 "",
@@ -63,9 +63,8 @@ class LinuxScheduler:
                 "",
                 "[Timer]",
                 *calendar_lines,
-                "Persistent=true",
-                "OnActiveSec=30s",
-                "AccuracySec=1min",
+                *(["Persistent=true", "OnActiveSec=30s"] if schedule.catch_up else []),
+                "AccuracySec=1s",
                 f"Unit={self.base_name}.service",
                 "",
                 "[Install]",

@@ -14,7 +14,7 @@ DAY_NAMES = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
 TOPIC_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 SUPPORTED_BROWSER_CHANNELS = {"chrome", "chromium", "msedge"}
 SUPPORTED_BROWSER_MODES = {"background", "headed", "headless"}
-SUPPORTED_PROVIDERS = ("naukri",)
+SUPPORTED_PROVIDERS = ("naukri", "instahyre")
 # Reserve one of Windows Task Scheduler's 48 triggers for the logon catch-up check.
 MAX_SCHEDULE_TRIGGERS = 47
 
@@ -40,6 +40,7 @@ class ScheduleRule:
 class ScheduleConfig:
     rules: tuple[ScheduleRule, ...] = (ScheduleRule(),)
     wake_computer: bool = True
+    catch_up: bool = True
 
 
 @dataclass(frozen=True)
@@ -174,6 +175,7 @@ def load_config(path: Path | None = None, *, require_resume: bool = True) -> App
                 for rule in schedule_rules
             ),
             wake_computer=_boolean(schedule, "wake_computer", True),
+            catch_up=_boolean(schedule, "catch_up", True),
         ),
     )
     config.validate(require_resume=require_resume)
@@ -206,6 +208,7 @@ def render_config(config: AppConfig) -> str:
         f"topic = {_toml_string(config.notification.topic)}",
         "",
         "[schedule]",
+        f"catch_up = {str(config.schedule.catch_up).lower()}",
         f"wake_computer = {str(config.schedule.wake_computer).lower()}",
     ]
     for rule in config.schedule.rules:

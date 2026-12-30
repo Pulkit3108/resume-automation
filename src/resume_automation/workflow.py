@@ -140,7 +140,7 @@ def _execute_locked(
     except AuthenticationRequired:
         result = RunResult.create(
             Outcome.AUTH_REQUIRED,
-            "login is required; run 'resume-auto login --headed'",
+            f"login is required; run 'resume-auto login --profile {config.profile_name}'",
             artifact_dir,
         )
     except PortalAccessDenied:

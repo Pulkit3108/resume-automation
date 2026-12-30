@@ -149,7 +149,8 @@ def _profile_command(args: argparse.Namespace, paths: AppPaths) -> int:
         except ConfigurationError as error:
             raise ConfigurationError(
                 f"profile {config.profile_name} was created, but its credential was not stored; "
-                "run 'resume-auto credentials update' after fixing the OS keyring"
+                f"run 'resume-auto credentials update --profile {config.profile_name}' "
+                "after fixing the OS keyring"
             ) from error
         became_default = len(list_profiles(paths)) == 1
         if became_default:
@@ -250,6 +251,7 @@ def _show_profile(config: AppConfig, paths: ProfilePaths) -> int:
         for rule in config.schedule.rules
     )
     print(f"Schedule configured: {rules}")
+    print(f"Catch-up:            {'on' if config.schedule.catch_up else 'off'}")
     print(f"Scheduled task:      {scheduled}")
     print(f"Last result:         {outcome}{f' at {timestamp}' if timestamp else ''}")
     return 0

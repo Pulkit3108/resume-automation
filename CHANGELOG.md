@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Copy schedules between profiles with `schedule set --from-profile` and choose
+  `--catch-up` or `--no-catch-up` per profile. Existing profiles keep catch-up enabled.
+- Preserve the virtual environment interpreter in macOS and Linux scheduler commands.
+  Reinstall each changed schedule to refresh the native job.
+- Add Instahyre candidate résumé replacement with a dedicated browser session and
+  timestamp verification after reload. Existing profiles still default to Naukri.
+- Include the affected profile in the sign-in command when a session expires.
+- Keep login screenshots and traces disabled. After an upload, suggest reviewing the
+  current schedule to preserve custom times.
+
 ## [0.4.4] - 2026-12-28
 
 ### More reliable update checks

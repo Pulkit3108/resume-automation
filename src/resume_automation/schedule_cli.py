@@ -11,7 +11,8 @@ from resume_automation.config import (
     load_config,
     write_config,
 )
-from resume_automation.paths import ProfilePaths
+from resume_automation.paths import ProfilePaths, get_app_paths
+from resume_automation.profile_store import load_profile
 from resume_automation.run_lock import RunLock
 from resume_automation.scheduling import scheduler_for_profile
 from resume_automation.scheduling.checkpoint import initialize_checkpoint
@@ -26,7 +27,15 @@ def add_schedule_parser(
     for name in ("set", "add"):
         command = schedule_commands.add_parser(name)
         command.add_argument("--profile")
-        command.add_argument("--times", required=True, help="comma-separated HH:MM times")
+        if name == "set":
+            command.add_argument(
+                "--from-profile", help="copy another profile's schedule once"
+            )
+            command.add_argument(
+                "--catch-up", action=argparse.BooleanOptionalAction,
+                help="combine missed times into one attempt (default on)",
+            )
+        command.add_argument("--times", required=name == "add", help="comma-separated HH:MM times")
         command.add_argument("--days", help="comma-separated MON,TUE,...; omit for every day")
     install = schedule_commands.add_parser("install")
     install.add_argument("--profile")
@@ -75,9 +84,7 @@ def handle_schedule(
             print(scheduler.show())
         return 0
     if args.schedule_command in {"set", "add"}:
-        rule = _schedule_rule(args.times, args.days)
-        rules = (rule,) if args.schedule_command == "set" else (*config.schedule.rules, rule)
-        updated = replace(config, schedule=replace(config.schedule, rules=rules))
+        updated = replace(config, schedule=_updated_schedule(args, config.schedule))
         write_config(updated, config_path)
         print(f"Schedule saved: {schedule_summary(updated.schedule)}")
         print(f"Next: resume-auto schedule install --profile {profile_name}")
@@ -106,11 +113,33 @@ def handle_schedule(
     return 0
 
 
+def _updated_schedule(args: argparse.Namespace, schedule: ScheduleConfig) -> ScheduleConfig:
+    if args.schedule_command == "add":
+        rule = _schedule_rule(args.times, args.days)
+        return replace(schedule, rules=(*schedule.rules, rule))
+
+    if args.days is not None and args.times is None:
+        raise ConfigurationError("--days requires --times")
+    if args.from_profile is not None:
+        if not args.profile or args.times is not None:
+            raise ConfigurationError("--from-profile needs --profile and excludes --times")
+        source = load_profile(get_app_paths(), args.from_profile, require_resume=False)
+        schedule = source.schedule
+    elif args.times is not None:
+        schedule = replace(schedule, rules=(_schedule_rule(args.times, args.days),))
+    elif args.catch_up is None:
+        raise ConfigurationError("specify --times, --from-profile or a catch-up option")
+    if args.catch_up is not None:
+        schedule = replace(schedule, catch_up=args.catch_up)
+    return schedule
+
+
 def schedule_summary(schedule: ScheduleConfig) -> str:
-    return "; ".join(
+    rules = "; ".join(
         f"{','.join(rule.days) if rule.days else 'every day'} at {','.join(rule.times)}"
         for rule in schedule.rules
     )
+    return f"{rules} | catch-up {'on' if schedule.catch_up else 'off'}"
 
 
 def _schedule_rule(times_value: str, days_value: str | None) -> ScheduleRule:

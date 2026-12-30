@@ -17,6 +17,25 @@ unless you later create additional profiles.
 
 Check the displayed source, path and fingerprint before continuing.
 
+### Instahyre candidate profiles
+
+Use a separate profile for Instahyre. To follow the same PDF as another linked profile,
+supply the same absolute path. Use your Instahyre email and password. The CLI uses its
+own browser session, separate from your everyday browser.
+
+```text
+resume-auto profile create instahyre --provider instahyre --username you@example.com --resume "/absolute/path/resume.pdf" --link
+resume-auto doctor --profile instahyre
+resume-auto login --profile instahyre
+resume-auto run --profile instahyre --dry-run --headed
+```
+
+This supports replacement of an existing résumé with a visible English update timestamp.
+A real run submits the file immediately. Instahyre can keep the previous display name.
+The CLI checks for a newer timestamp that persists after reload. This does not verify
+the stored file byte for byte. Check the [portal terms](https://www.instahyre.com/terms/)
+before scheduling. Use `--profile instahyre` in subsequent commands for this account.
+
 ## Choose The Upload File
 
 A managed copy is independent of its original. Replacing the original leaves the copy
@@ -58,7 +77,8 @@ resume-auto login --profile personal
 ```
 
 The command fills and submits a recognized login form. CAPTCHA and MFA remain manual. Invalid
-credentials produce recovery commands; unknown pages stop and save private diagnostics.
+credentials produce recovery commands. Login stops on unknown pages without recording
+screenshots or traces.
 
 Continue when the command reports `Login confirmed` or `Already authenticated`.
 
@@ -98,7 +118,7 @@ resume-auto schedule add --profile personal --days MON,WED,FRI --times 13:30
 ```
 
 Use any combination of `MON,TUE,WED,THU,FRI,SAT,SUN`. Overlapping occurrences are
-rejected. A profile supports up to 47 calendar triggers, plus one Windows logon trigger.
+rejected. A profile supports up to 47 calendar triggers, plus an optional Windows logon trigger.
 
 Install the saved rules to activate them. Review the schedule and enter `y` to confirm.
 Repeat this step after changing rules.
@@ -106,6 +126,44 @@ Repeat this step after changing rules.
 ```text
 resume-auto schedule install --profile personal
 ```
+
+### Multiple people and portals
+
+Create one profile per person and portal using Step 1. Choose distinct names on the
+computer, especially for Windows task names. Each profile starts with a daily 09:00
+rule and catch-up enabled. Scheduling begins only after installation. Two profiles can
+use the same times and link to the same PDF. Use separate OS accounts if people need
+privacy from each other. Profiles in one OS account share that account's access.
+
+Here are four independent schedules for existing profiles.
+
+```text
+resume-auto schedule set --profile alex-naukri --times 09:00,13:00
+resume-auto schedule set --profile alex-instahyre --times 10:00
+resume-auto schedule set --profile sam-naukri --times 08:30
+resume-auto schedule set --profile sam-instahyre --times 16:00 --no-catch-up
+```
+
+To reuse a schedule, specify the destination with `--profile`. This copies all rules,
+the wake setting and catch-up preference once. Account details, files, history and
+browser sessions stay separate. Later edits affect only the selected profile.
+
+```text
+resume-auto schedule set --profile alex-instahyre --from-profile alex-naukri
+resume-auto schedule list --profile alex-instahyre
+resume-auto schedule install --profile alex-instahyre
+```
+
+Add `--no-catch-up` or `--catch-up` to override a copied preference. You can also
+change just this preference while keeping all existing times and days.
+
+```text
+resume-auto schedule set --profile sam-instahyre --catch-up
+resume-auto schedule install --profile sam-instahyre
+```
+
+Run `schedule install` separately for each changed profile after reviewing its rules.
+A change to times, days or catch-up starts a new baseline at installation.
 
 ## Step 7: Verify The Installed Schedule
 
@@ -116,12 +174,17 @@ resume-auto schedule show --profile personal
 Check the saved rules and native job status. For scheduler diagnostics, add `--verbose` to the command above.
 
 Setup is complete. The installed job survives terminal closure and reboot. Remain signed into the
-same OS account before a scheduled time; a locked screen or inactive display is supported. Times
+same OS account before a scheduled time; a locked screen or inactive display is supported. By default, times
 missed while powered off are coalesced into one catch-up attempt after your next login or timer
 activation. For example, with `09:00,13:00`, logging in at `10:00` catches up once, then runs
 normally at `13:00`. A week offline still produces only one catch-up attempt. Windows logon
 checks and Linux timer activation checks have a 30-second startup delay; native scheduling may
 introduce additional delay.
+
+Each profile tracks missed times independently. Four eligible profiles can make four
+attempts after login, even if they all use the same times. With `--no-catch-up`, only
+callbacks during the scheduled local minute can run. For example, 09:00:59 qualifies
+for 09:00, but 09:01:00 skips it. This also applies to delays after sleep.
 
 Tracking begins at installation. Reinstalling unchanged rules preserves progress.
 Installing changed rules starts a new baseline. A skipped duplicate reports `NOT_DUE` without
@@ -134,6 +197,9 @@ run if necessary. A regular `--dry-run` does not consume scheduled work. Manual 
 `schedule run-now` remain explicit uploads and are independent of schedule deduplication.
 
 ## Later: Update Profile Data
+
+Create a separate profile to switch accounts. Editing the username only changes the
+next login attempt. An existing signed-in browser session still belongs to its original account.
 
 These are maintenance actions, not first-time setup steps:
 

@@ -25,10 +25,12 @@ class BrowserSession:
         browser_channel: str,
         browser_mode: str,
         timeout_seconds: int,
+        trace: bool = True,
     ) -> None:
         self.profile_dir = profile_dir
         self.browser_channel = browser_channel
         self.browser_mode = browser_mode
+        self.trace = trace
         self.timeout_ms = timeout_seconds * 1000
         self._playwright: Any = None
         self.context: Any = None
@@ -67,9 +69,10 @@ class BrowserSession:
 
         self.context.set_default_timeout(self.timeout_ms)
         self.context.set_default_navigation_timeout(self.timeout_ms)
-        self.context.tracing.start(screenshots=True, snapshots=True, sources=False)
-        self._tracing = True
         try:
+            if self.trace:
+                self.context.tracing.start(screenshots=True, snapshots=True, sources=False)
+                self._tracing = True
             self.page = self.context.pages[0] if self.context.pages else self.context.new_page()
             if self.browser_mode == "background" and sys.platform == "win32":
                 self.page.set_content(f"<title>{BACKGROUND_WINDOW_TITLE}</title>")

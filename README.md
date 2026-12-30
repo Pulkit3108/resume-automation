@@ -5,9 +5,13 @@
 [![Release checks](https://github.com/Pulkit3108/resume-automation/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/Pulkit3108/resume-automation/actions/workflows/release.yml)
 [![GPL-3.0-only](https://img.shields.io/pypi/l/resume-automation)](https://github.com/Pulkit3108/resume-automation/blob/main/LICENSE)
 
-Schedule résumé uploads to **Naukri** on Windows, macOS or Linux. The CLI opens a browser
-for each run, checks for upload confirmation and exits. Your operating system handles
-the schedule, so you can close your terminal.
+Update your résumé on **Naukri** or **Instahyre** on Windows, macOS or Linux.
+The CLI opens a browser for each run, checks for upload confirmation and exits.
+Your operating system handles the schedule, so you can close your terminal.
+
+Instahyre, schedule copying and optional catch-up are available on `main` and are
+not included in the 0.4.4 package. Check `resume-auto profile create --help` for
+`instahyre` before starting setup.
 
 ## Quick start
 
@@ -18,7 +22,7 @@ pipx install resume-automation
 ```
 
 Follow the [setup guide](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md) to create a profile, sign in,
-try a dry run and schedule uploads. A real run changes your Naukri profile.
+try a dry run and schedule uploads. A real run changes the selected portal profile.
 
 | Platform | Scheduler | Credential storage |
 | --- | --- | --- |
@@ -29,10 +33,11 @@ try a dry run and schedule uploads. A real run changes your Naukri profile.
 ## Everyday use
 
 - [Choose a file](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md#choose-the-upload-file). Link the original to pick up edits at the same path, or import a managed copy to keep it independent.
-- [Set a schedule](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md#step-6-configure-and-install-scheduling). Pick daily or weekday times. Missed slots trigger one catch-up attempt.
+- [Set a schedule](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md#step-6-configure-and-install-scheduling). Pick daily or weekday times. Catch-up is optional per profile.
 - [Check upload history](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md#check-upload-history). Compare local file fingerprints and review portal confirmations before retrying an uncertain upload.
 
-Each profile has separate credentials, browser state and logs. Complete CAPTCHA and
+Use [separate profiles](https://github.com/Pulkit3108/resume-automation/blob/main/setup/README.md#multiple-people-and-portals)
+for each person and portal. Each has its own credentials, browser state and logs. Complete CAPTCHA and
 multi-factor challenges yourself. Keep browser sessions, traces and credentials private.
 The OS keyring stores passwords. Never put them in configuration files or shell commands.
 

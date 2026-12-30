@@ -65,7 +65,7 @@ def build_task_xml(
                     ET.SubElement(days, _tag(DAY_TAGS[day]))
                 ET.SubElement(weekly, _tag("WeeksInterval")).text = "1"
 
-    if profile_name is not None:
+    if profile_name is not None and schedule.catch_up:
         logon = ET.SubElement(triggers, _tag("LogonTrigger"))
         ET.SubElement(logon, _tag("Enabled")).text = "true"
         ET.SubElement(logon, _tag("UserId")).text = user_id
@@ -81,7 +81,7 @@ def build_task_xml(
     ET.SubElement(settings, _tag("MultipleInstancesPolicy")).text = "IgnoreNew"
     ET.SubElement(settings, _tag("DisallowStartIfOnBatteries")).text = "false"
     ET.SubElement(settings, _tag("StopIfGoingOnBatteries")).text = "false"
-    ET.SubElement(settings, _tag("StartWhenAvailable")).text = "true"
+    ET.SubElement(settings, _tag("StartWhenAvailable")).text = str(schedule.catch_up).lower()
     ET.SubElement(settings, _tag("WakeToRun")).text = str(schedule.wake_computer).lower()
     ET.SubElement(settings, _tag("ExecutionTimeLimit")).text = "PT30M"
 

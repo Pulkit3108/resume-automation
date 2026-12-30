@@ -16,6 +16,8 @@ base_url = "https://ntfy.sh"
 topic = ""
 
 [schedule]
+# Combine missed times into one attempt per profile.
+catch_up = true
 wake_computer = true
 
 [[schedule.rules]]

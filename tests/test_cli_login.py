@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 from resume_automation.cli import _login
 from resume_automation.config import AppConfig, write_config
 from resume_automation.paths import ProfilePaths
-from resume_automation.providers.base import AuthState
+from resume_automation.providers.base import AuthenticationRequired, AuthState
 
 
 class _FakeBrowserSession:
@@ -120,7 +120,7 @@ class LoginCommandTests(unittest.TestCase):
             prompt.assert_not_called()
             site.open_profile.assert_not_called()
 
-    def test_unknown_initial_page_captures_diagnostics_and_stops(self) -> None:
+    def test_unknown_initial_page_stops_without_recording_login(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             paths = self._profile_fixture(Path(directory))
             session = _FakeBrowserSession(closed=False)
@@ -129,15 +129,33 @@ class LoginCommandTests(unittest.TestCase):
 
             with (
                 patch("resume_automation.cli.sys.stdin.isatty", return_value=True),
-                patch("resume_automation.cli.BrowserSession", return_value=session),
+                patch("resume_automation.cli.BrowserSession", return_value=session) as browser,
                 patch("resume_automation.cli.create_provider", return_value=site),
                 patch("builtins.input") as prompt,
             ):
                 result = _login(paths.config_file, paths, "personal")
 
             self.assertEqual(3, result)
-            self.assertIsNotNone(session.captured)
+            self.assertIsNone(session.captured)
+            self.assertIs(browser.call_args.kwargs["trace"], False)
             prompt.assert_not_called()
+
+    def test_incomplete_manual_challenge_returns_login_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            paths = self._profile_fixture(Path(directory))
+            site = MagicMock()
+            site.wait_for_auth_state.return_value = AuthState.CHALLENGE_REQUIRED
+            site.open_profile.side_effect = AuthenticationRequired
+            with (
+                patch("resume_automation.cli.sys.stdin.isatty", return_value=True),
+                patch("resume_automation.cli.BrowserSession", return_value=_FakeBrowserSession(
+                    closed=False
+                )),
+                patch("resume_automation.cli.create_provider", return_value=site),
+                patch("builtins.input"),
+            ):
+                self.assertEqual(3, _login(paths.config_file, paths, "personal"))
+            site.fill_login.assert_not_called()
 
     @staticmethod
     def _profile_fixture(root: Path) -> ProfilePaths:

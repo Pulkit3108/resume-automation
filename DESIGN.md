@@ -3,7 +3,7 @@
 ## Purpose
 
 The application performs a verified one-shot résumé update against one configured job-portal
-profile. Naukri is the first provider implementation; the core workflow depends only on the portal
+profile. The core workflow depends only on the portal
 provider contract.
 Manual and scheduled entry points use the same workflow. Native operating-system schedulers own
 timing; the Python application never remains resident as a scheduling daemon.
@@ -68,6 +68,7 @@ close browser context and release lock
 | `credentials.py` | OS-keyring access without plaintext fallback |
 | `browser_session.py` | Playwright lifecycle, persistent browser data, tracing, and cleanup |
 | `providers/base.py` | Portal contract, authentication states, and shared provider errors |
+| `providers/instahyre.py` | Candidate login, résumé replacement and timestamp verification |
 | `providers/naukri.py` | Naukri URLs, selectors, authentication classification, and upload evidence |
 | `workflow.py` | Locked dry-run/upload state machine and stable results |
 | `run_lock.py` | Per-profile operating-system file lock |
@@ -133,8 +134,8 @@ The login flow classifies the page as:
 
 A recognized form may be filled and submitted from the keyring. Hidden CAPTCHA markup does not
 count as an active challenge. Invalid credentials close cleanly with recovery guidance. Visible
-CAPTCHA or MFA waits for manual completion. Unknown pages stop after a bounded timeout and save a
-private screenshot and Playwright trace.
+CAPTCHA or MFA waits for manual completion. Unknown pages stop after a bounded timeout.
+The login command disables Playwright tracing and skips screenshots to protect credentials.
 
 The browser profile retains cookies and authentication state across runs. Credential values are
 never written to configuration, arguments, logs, results, notifications, screenshots by the
@@ -144,7 +145,7 @@ application, or test fixtures.
 
 A dry run stops before file selection. During profile inspection the provider can reopen the
 profile once if the page or file control is unavailable. Login, challenge and access-denial
-states stop the attempt. After selection there is no automatic refresh or second submission.
+states stop the attempt. There is no second submission after selection.
 
 The Naukri provider observes the browser's own POST requests during a single selection.
 A successful file validation returns a key with a file URL. The subsequent profile update
@@ -157,6 +158,11 @@ text can supply UI evidence. A local filename alone cannot establish success. On
 request starts, wait for the correlated profile result. A rejected request
 produces `UPLOAD_FAILED`. An ambiguous response, interruption or timeout after selection
 produces `UPLOAD_UNVERIFIED`. Both retain diagnostics and neither triggers a retry.
+
+Instahyre targets only the candidate résumé input. The display name can stay unchanged.
+After selection, the résumé timestamp must advance and remain newer than the baseline
+after one read-only reload. The two readings can differ by a second. An uncertain outcome
+returns `UPLOAD_UNVERIFIED` without selecting the file again.
 
 ## Scheduling Architecture
 
@@ -179,12 +185,15 @@ no-console flag during background startup.
 
 Installed jobs survive terminal closure and reboot. The user session must be signed in so the
 keyring and dedicated browser profile are available. Screen lock and display sleep do not prevent a
-background run. A powered-off machine cannot execute work. Windows enables `StartWhenAvailable`
+background run. A powered-off machine cannot execute work. With catch-up enabled, Windows enables `StartWhenAvailable`
 and a 30-second delayed current-user logon trigger; macOS enables `RunAtLoad`; Linux uses a
 persistent timer plus a 30-second activation check. These all invoke `run --scheduled`.
 
 `scheduling/checkpoint.py` coalesces missed local calendar occurrences into one attempt. A private
-per-profile `schedule-state.json` stores the normalized rules and an aware UTC watermark. First
+per-profile `schedule-state.json` stores normalized rules, catch-up preference and a UTC watermark.
+Legacy profiles and checkpoints default to catch-up enabled. Disabling it removes startup
+checks and limits execution to the scheduled minute, including after sleep. Changing this
+preference resets the baseline on installation. Schedule copies are independent snapshots. First
 installation establishes a baseline; reinstalling identical rules preserves it, while installing
 changed rules establishes a new baseline. The due-slot search is bounded to two weeks regardless
 of the length of an outage and respects selected weekdays and local DST transitions.
