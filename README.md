@@ -9,10 +9,6 @@ Update your résumé on **Naukri** or **Instahyre** on Windows, macOS or Linux.
 The CLI opens a browser for each run, checks for upload confirmation and exits.
 Your operating system handles the schedule, so you can close your terminal.
 
-Instahyre, schedule copying and optional catch-up are available on `main` and are
-not included in the 0.4.4 package. Check `resume-auto profile create --help` for
-`instahyre` before starting setup.
-
 ## Quick start
 
 With Python 3.12 or newer, pipx and Chrome installed, run the following command.

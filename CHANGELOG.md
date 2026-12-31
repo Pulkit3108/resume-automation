@@ -2,15 +2,35 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+### Instahyre and per-profile scheduling
+
+- Add Instahyre candidate résumé replacement with a dedicated browser session.
+  Verify that the new update timestamp persists after reload. Naukri remains the
+  default provider. [Set up Instahyre](https://github.com/Pulkit3108/resume-automation/blob/v0.5.0/setup/README.md#instahyre-candidate-profiles).
 - Copy schedules between profiles with `schedule set --from-profile` and choose
   `--catch-up` or `--no-catch-up` per profile. Existing profiles keep catch-up enabled.
 - Preserve the virtual environment interpreter in macOS and Linux scheduler commands.
   Reinstall each changed schedule to refresh the native job.
-- Add Instahyre candidate résumé replacement with a dedicated browser session and
-  timestamp verification after reload. Existing profiles still default to Naukri.
 - Include the affected profile in the sign-in command when a session expires.
 - Keep login screenshots and traces disabled. After an upload, suggest reviewing the
   current schedule to preserve custom times.
+
+### Upgrade to 0.5.0
+
+Existing profiles and credentials carry over. For PyPI installations, run
+`pipx upgrade resume-automation`. To switch from a pinned Git commit or wheel
+to PyPI, run `pipx install --force "resume-automation==0.5.0"`.
+
+For a pinned GitHub wheel, run the following command.
+
+```text
+pipx install --force "https://github.com/Pulkit3108/resume-automation/releases/download/v0.5.0/resume_automation-0.5.0-py3-none-any.whl"
+```
+
+[Verify the installation and refresh each installed schedule](https://github.com/Pulkit3108/resume-automation/blob/v0.5.0/setup/install-update.md#verify-and-refresh-scheduled-profiles).
+Reinstalling unchanged rules and catch-up preferences preserves missed-run tracking.
 
 ## [0.4.4] - 2026-12-28
 
